@@ -1,0 +1,92 @@
+"""Tests for environment-driven settings."""
+
+from pathlib import Path
+
+import pytest
+
+from repopulse.config import Settings, get_settings
+
+
+def test_defaults_without_environment() -> None:
+    settings = Settings()
+
+    assert settings.github_token is None
+    assert settings.anthropic_api_key is None
+    assert settings.ai_model
+    assert settings.cache_path.name == "cache.sqlite3"
+    assert settings.ai_enabled is False
+
+
+def test_secrets_are_read_from_unprefixed_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_test_token")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+
+    settings = Settings()
+
+    assert settings.github_token is not None
+    assert settings.github_token.get_secret_value() == "ghp_test_token"
+    assert settings.anthropic_api_key is not None
+    assert settings.anthropic_api_key.get_secret_value() == "sk-ant-test"
+
+
+def test_other_settings_use_repopulse_prefix(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cache = tmp_path / "custom.sqlite3"
+    monkeypatch.setenv("REPOPULSE_AI_MODEL", "claude-test-model")
+    monkeypatch.setenv("REPOPULSE_CACHE_PATH", str(cache))
+
+    settings = Settings()
+
+    assert settings.ai_model == "claude-test-model"
+    assert settings.cache_path == cache
+
+
+def test_secrets_are_masked_in_repr_and_dump(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_super_secret")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-super-secret")
+
+    settings = Settings()
+
+    for rendered in (repr(settings), str(settings), settings.model_dump_json()):
+        assert "ghp_super_secret" not in rendered
+        assert "sk-ant-super-secret" not in rendered
+
+
+def test_ai_enabled_when_api_key_present(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+
+    assert Settings().ai_enabled is True
+
+
+def test_dotenv_in_working_directory_is_read(tmp_path: Path) -> None:
+    # The autouse fixture chdirs into tmp_path, so this is the cwd-relative ``.env``.
+    (tmp_path / ".env").write_text("GITHUB_TOKEN=from-dotenv\n", encoding="utf-8")
+
+    settings = Settings()
+
+    assert settings.github_token is not None
+    assert settings.github_token.get_secret_value() == "from-dotenv"
+
+
+def test_get_settings_is_cached() -> None:
+    assert get_settings() is get_settings()
+
+
+def test_cache_path_expands_home_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("REPOPULSE_CACHE_PATH", "~/.cache/repopulse/cache.sqlite3")
+
+    settings = Settings()
+
+    assert settings.cache_path == tmp_path / ".cache" / "repopulse" / "cache.sqlite3"
+
+
+def test_empty_values_in_dotenv_are_treated_as_unset(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("GITHUB_TOKEN=\nANTHROPIC_API_KEY=\n", encoding="utf-8")
+
+    settings = Settings()
+
+    assert settings.github_token is None
+    assert settings.anthropic_api_key is None
+    assert settings.ai_enabled is False
