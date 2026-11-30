@@ -22,8 +22,24 @@ def fixed_clock() -> datetime:
     return FIXED_NOW
 
 
+# Items ``fetch_snapshot`` samples for review / first-response data with these fixtures:
+# non-draft, non-bot PRs created in the window from pulls_page1 (#40 is a draft), and
+# non-bot issues created in the window with ``comments > 0`` (#36 has none, #30 predates
+# ``since``).
+SAMPLED_PRS = (42, 41)
+SAMPLED_ISSUES = (43, 39)
+SAMPLE_ROUTES = (
+    *(f"/pulls/{n}/reviews" for n in SAMPLED_PRS),
+    *(f"/issues/{n}/comments" for n in SAMPLED_ISSUES),
+)
+"""Keys of the review / issue-comment routes returned by :func:`mock_github`."""
+
+
 def mock_github(router: respx.MockRouter) -> dict[str, respx.Route]:
-    """Mock every endpoint ``fetch_snapshot`` calls with single-page fixtures."""
+    """Mock every endpoint ``fetch_snapshot`` calls with single-page fixtures.
+
+    Reviews and issue comments are mocked as empty lists (one route per sampled item).
+    """
     endpoints = {
         "": "repo",
         "/commits": "commits_page1",
@@ -37,4 +53,9 @@ def mock_github(router: respx.MockRouter) -> dict[str, respx.Route]:
             return_value=httpx.Response(200, json=load_github_fixture(name), headers=RATE_HEADERS)
         )
         for suffix, name in endpoints.items()
+    } | {
+        suffix: router.get(f"{API}{suffix}").mock(
+            return_value=httpx.Response(200, json=[], headers=RATE_HEADERS)
+        )
+        for suffix in SAMPLE_ROUTES
     }

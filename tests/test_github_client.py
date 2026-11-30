@@ -163,6 +163,14 @@ def register_repo_routes(router: respx.MockRouter) -> dict[str, respx.Route]:
             "releases", headers={"Link": link_header(page_url("releases", 2))}
         )
     )
+
+    # Review / comment lists for the response sample (eligible: PRs #42, #41; issues #43, #39).
+    routes["reviews"] = router.get(path__regex=rf"^{PREFIX}/pulls/\d+/reviews$").mock(
+        return_value=json_response([])
+    )
+    routes["comments"] = router.get(path__regex=rf"^{PREFIX}/issues/\d+/comments$").mock(
+        return_value=json_response([])
+    )
     return routes
 
 
@@ -711,7 +719,8 @@ async def test_fresh_cache_entry_is_served_without_network(mock_api: respx.MockR
     finally:
         cache.close()
 
-    assert calls_after_first == 8  # repo + 2 commits + 2 pulls + issues + contributors + rel
+    # repo + 2 commits + 2 pulls + issues + contributors + release + 2 reviews + 2 comments
+    assert calls_after_first == 12
     assert len(mock_api.calls) == calls_after_first
     assert routes["repo"].call_count == 1
     assert second == first

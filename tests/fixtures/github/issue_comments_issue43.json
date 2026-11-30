@@ -1,0 +1,42 @@
+[
+  {
+    "id": 4000000001,
+    "node_id": "IC_kwDOKbR0A8001",
+    "html_url": "https://github.com/acme/rocket/issues/43#issuecomment-4000000001",
+    "user": {"login": "dave", "id": 1004, "type": "User", "site_admin": false},
+    "created_at": "2026-11-27T20:00:00Z",
+    "updated_at": "2026-11-27T20:00:00Z",
+    "author_association": "CONTRIBUTOR",
+    "body": "Adding logs from the failed run."
+  },
+  {
+    "id": 4000000002,
+    "node_id": "IC_kwDOKbR0A8002",
+    "html_url": "https://github.com/acme/rocket/issues/43#issuecomment-4000000002",
+    "user": {"login": "github-actions[bot]", "id": 41898282, "type": "Bot", "site_admin": false},
+    "created_at": "2026-11-27T21:00:00Z",
+    "updated_at": "2026-11-27T21:00:00Z",
+    "author_association": "NONE",
+    "body": "Thanks for opening this issue! A maintainer will triage it soon."
+  },
+  {
+    "id": 4000000003,
+    "node_id": "IC_kwDOKbR0A8003",
+    "html_url": "https://github.com/acme/rocket/issues/43#issuecomment-4000000003",
+    "user": {"login": "carol", "id": 1003, "type": "User", "site_admin": false},
+    "created_at": "2026-11-28T08:10:00Z",
+    "updated_at": "2026-11-28T08:10:00Z",
+    "author_association": "MEMBER",
+    "body": "Reproduced, looking into it."
+  },
+  {
+    "id": 4000000004,
+    "node_id": "IC_kwDOKbR0A8004",
+    "html_url": "https://github.com/acme/rocket/issues/43#issuecomment-4000000004",
+    "user": {"login": "alice", "id": 1001, "type": "User", "site_admin": false},
+    "created_at": "2026-11-28T09:00:00Z",
+    "updated_at": "2026-11-28T09:00:00Z",
+    "author_association": "MEMBER",
+    "body": "+1"
+  }
+]

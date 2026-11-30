@@ -14,3 +14,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Proaktif yavaşlama: rate limit kalanı düşükken istekleri seyreltme
 - Çok aktif repolar için commit sayfa/öğe üst sınırı ayarı
 - Önbellek çalışma anı hataları için "bir kez uyar" (CLI logging yapılandırılınca)
+- Pencereden önce açılıp hâlâ açık PR'lar (`state=open` ayrı sorgu) → "açık PR yaşı / birikim" metriği
+- PR sohbet yorumlarını da "ilk yanıt" sayma (yorumla yanıt veren bakımcılar için daha adil review_wait)
+- `issue_ratio` ve `new_contributors` için bot filtresi; hesaba bağlı olmayan bot commit'lerini e-posta/isimden tanıma
+- Raporda `unanswered_closed` gösterimi (ör. "10 closed without review")
+- Release kullanmayan, sadece tag atan projeler için tag tabanlı sürüm sıklığı

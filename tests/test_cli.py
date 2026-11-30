@@ -17,7 +17,13 @@ from repopulse.cli import app
 from repopulse.github import GitHubError
 from repopulse.service import fetch_repository
 from tests.fixtures import link_header, load_github_fixture
-from tests.fixtures.github_api import API, RATE_HEADERS, fixed_clock, mock_github
+from tests.fixtures.github_api import (
+    API,
+    RATE_HEADERS,
+    SAMPLE_ROUTES,
+    fixed_clock,
+    mock_github,
+)
 
 runner = CliRunner()
 
@@ -104,7 +110,10 @@ def test_analyze_prints_counts(respx_mock: respx.MockRouter, cache_path: Path) -
     assert cache_path.exists()
 
 
-def test_analyze_second_run_uses_cache(respx_mock: respx.MockRouter, cache_path: Path) -> None:
+def test_analyze_second_run_uses_cache(
+    respx_mock: respx.MockRouter, cache_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_test")  # token -> sampling routes are hit too
     routes = mock_github(respx_mock)
 
     first = runner.invoke(app, ["analyze", "acme/rocket"])
@@ -135,6 +144,70 @@ def test_analyze_warns_without_token(respx_mock: respx.MockRouter, cache_path: P
     assert result.exit_code == 0
     assert "GITHUB_TOKEN is not set" in result.stderr
     assert "GITHUB_TOKEN" not in result.stdout
+
+
+SAMPLING_WARNING = "Review/response sampling is disabled without a token (set GITHUB_TOKEN)."
+
+
+def _sample_calls(routes: dict[str, respx.Route]) -> int:
+    return sum(routes[suffix].call_count for suffix in SAMPLE_ROUTES)
+
+
+def test_analyze_without_token_disables_sampling(
+    respx_mock: respx.MockRouter, cache_path: Path
+) -> None:
+    routes = mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket"])
+
+    assert result.exit_code == 0, result.output
+    assert _sample_calls(routes) == 0
+    assert SAMPLING_WARNING in " ".join(result.stderr.split())
+
+
+def test_analyze_with_token_samples_responses(
+    respx_mock: respx.MockRouter, cache_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_test")
+    routes = mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket"])
+
+    assert result.exit_code == 0, result.output
+    assert _sample_calls(routes) == len(SAMPLE_ROUTES)
+    assert "sampling" not in result.output
+
+
+def test_analyze_sample_size_zero_makes_no_sampling_requests(
+    respx_mock: respx.MockRouter, cache_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_test")
+    routes = mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--sample-size", "0"])
+
+    assert result.exit_code == 0, result.output
+    assert _sample_calls(routes) == 0
+
+
+def test_analyze_explicit_sample_size_is_honoured_without_token(
+    respx_mock: respx.MockRouter, cache_path: Path
+) -> None:
+    routes = mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--sample-size", "5"])
+
+    assert result.exit_code == 0, result.output
+    assert _sample_calls(routes) == len(SAMPLE_ROUTES)
+    assert "GITHUB_TOKEN is not set" in result.stderr  # rate-limit warning still shown
+    assert "sampling" not in result.stderr
+    assert "will likely hit the rate limit" in " ".join(result.stderr.split())
+
+
+def test_analyze_rejects_negative_sample_size() -> None:
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--sample-size", "-1"])
+
+    assert result.exit_code == 2
 
 
 def test_analyze_sends_token_and_skips_warning(

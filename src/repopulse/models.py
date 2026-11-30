@@ -223,6 +223,30 @@ class Release(_Frozen):
         )
 
 
+class PullRequestResponse(_Frozen):
+    """First-review timing for one sampled pull request.
+
+    Built by the client from ``GET /repos/{owner}/{repo}/pulls/{number}/reviews``.
+    ``first_review_at`` is the earliest ``submitted_at`` of a review whose author is neither
+    the PR author nor a bot; ``None`` means no such review yet.
+    """
+
+    number: int
+    first_review_at: UtcDatetime | None
+
+
+class IssueResponse(_Frozen):
+    """First-response timing for one sampled issue.
+
+    Built by the client from ``GET /repos/{owner}/{repo}/issues/{number}/comments``.
+    ``first_response_at`` is the earliest ``created_at`` of a comment whose author is
+    neither the issue author nor a bot; ``None`` means no such comment yet.
+    """
+
+    number: int
+    first_response_at: UtcDatetime | None
+
+
 class RepoSnapshot(_Frozen):
     """Everything fetched for one analysis run: the single input to the metrics engine.
 
@@ -239,3 +263,12 @@ class RepoSnapshot(_Frozen):
     issues: tuple[Issue, ...] = ()
     contributors: tuple[Contributor, ...] = ()
     releases: tuple[Release, ...] = ()
+    pr_responses: tuple[PullRequestResponse, ...] = ()
+    """Review timing for a *sample* (the most recent N) of ``pull_requests``.
+
+    A PR is sampled iff its number appears here; unsampled PRs carry no review data.
+    """
+    issue_responses: tuple[IssueResponse, ...] = ()
+    """First-response timing for a *sample* (the most recent N) of ``issues``."""
+    response_sample_size: int = 0
+    """The N used for both samples above (0 = sampling disabled / not fetched)."""

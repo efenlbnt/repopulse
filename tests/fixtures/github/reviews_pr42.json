@@ -1,0 +1,56 @@
+[
+  {
+    "id": 3000000001,
+    "node_id": "PRR_kwDOKbR0A8001",
+    "user": {"login": "alice", "id": 1001, "type": "User", "site_admin": false},
+    "body": "Self-note: still need to wire the abort button.",
+    "state": "COMMENTED",
+    "html_url": "https://github.com/acme/rocket/pull/42#pullrequestreview-3000000001",
+    "author_association": "MEMBER",
+    "submitted_at": "2026-11-25T09:00:00Z",
+    "commit_id": "f79bb8034388e1bef4540265292927f020fdeb1c"
+  },
+  {
+    "id": 3000000002,
+    "node_id": "PRR_kwDOKbR0A8002",
+    "user": {"login": "copilot-reviewer[bot]", "id": 9002, "type": "Bot", "site_admin": false},
+    "body": "Automated review: 2 suggestions.",
+    "state": "COMMENTED",
+    "html_url": "https://github.com/acme/rocket/pull/42#pullrequestreview-3000000002",
+    "author_association": "NONE",
+    "submitted_at": "2026-11-25T10:00:00Z",
+    "commit_id": "f79bb8034388e1bef4540265292927f020fdeb1c"
+  },
+  {
+    "id": 3000000003,
+    "node_id": "PRR_kwDOKbR0A8003",
+    "user": {"login": "carol", "id": 1003, "type": "User", "site_admin": false},
+    "body": "",
+    "state": "PENDING",
+    "html_url": "https://github.com/acme/rocket/pull/42#pullrequestreview-3000000003",
+    "author_association": "MEMBER",
+    "commit_id": "f79bb8034388e1bef4540265292927f020fdeb1c"
+  },
+  {
+    "id": 3000000004,
+    "node_id": "PRR_kwDOKbR0A8004",
+    "user": {"login": "bob", "id": 1002, "type": "User", "site_admin": false},
+    "body": "Countdown should be configurable.",
+    "state": "CHANGES_REQUESTED",
+    "html_url": "https://github.com/acme/rocket/pull/42#pullrequestreview-3000000004",
+    "author_association": "MEMBER",
+    "submitted_at": "2026-11-26T12:00:00Z",
+    "commit_id": "f79bb8034388e1bef4540265292927f020fdeb1c"
+  },
+  {
+    "id": 3000000005,
+    "node_id": "PRR_kwDOKbR0A8005",
+    "user": {"login": "dave", "id": 1004, "type": "User", "site_admin": false},
+    "body": "LGTM",
+    "state": "APPROVED",
+    "html_url": "https://github.com/acme/rocket/pull/42#pullrequestreview-3000000005",
+    "author_association": "CONTRIBUTOR",
+    "submitted_at": "2026-11-27T08:30:00Z",
+    "commit_id": "f79bb8034388e1bef4540265292927f020fdeb1c"
+  }
+]

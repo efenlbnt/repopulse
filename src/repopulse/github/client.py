@@ -10,12 +10,12 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Iterator
 from contextlib import aclosing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import TracebackType
-from typing import Any, NamedTuple, Self
+from typing import Any, Literal, NamedTuple, Self
 
 import httpx
 from pydantic import ValidationError
@@ -24,14 +24,18 @@ from repopulse import __version__
 from repopulse.cache.base import CachedResponse, NullCache, ResponseCache
 from repopulse.config import Settings
 from repopulse.github.errors import AuthenticationError, GitHubError, RateLimited, RepoNotFound
+from repopulse.github.responses import MAX_RESPONSE_PAGES, first_external_at, most_recent
 from repopulse.models import (
     Commit,
     Contributor,
     Issue,
+    IssueResponse,
     PullRequest,
+    PullRequestResponse,
     Release,
     Repo,
     RepoSnapshot,
+    User,
 )
 
 logger = logging.getLogger(__name__)
@@ -51,6 +55,11 @@ Clock = Callable[[], datetime]
 Sleep = Callable[[float], Awaitable[None]]
 RateLimitWaitCallback = Callable[[float, str], None]
 """Called as ``callback(wait_seconds, reason)`` right before the client sleeps."""
+
+
+def _is_bot(user: User | None) -> bool:
+    """True for bot accounts; a ``None`` user (deleted account) is not a bot."""
+    return user is not None and user.is_bot
 
 
 def _utc_now() -> datetime:
@@ -99,6 +108,13 @@ def _unexpected_response(path: str) -> Iterator[None]:
     except (KeyError, TypeError, ValueError) as exc:  # ValidationError is a ValueError
         msg = f"Unexpected response from GitHub for {path}: {_describe(exc)}"
         raise GitHubError(msg) from exc
+
+
+def _check_sample_size(sample_size: int) -> int:
+    if sample_size < 0:
+        msg = "sample_size must be >= 0"
+        raise ValueError(msg)
+    return sample_size
 
 
 @dataclass(frozen=True, slots=True)
@@ -539,6 +555,111 @@ class GitHubClient:
                     break
         return result
 
+    async def _first_response_at(
+        self,
+        owner: str,
+        repo: str,
+        path: str,
+        author_login: str | None,
+        field: Literal["submitted_at", "created_at"],
+    ) -> datetime | None:
+        """First external response on a reviews/comments list, reading at most
+        ``MAX_RESPONSE_PAGES`` pages (see :mod:`repopulse.github.responses`)."""
+        pages = self.iter_pages(path, repo_ref=(owner, repo))
+        async with aclosing(pages):
+            read = 0
+            async for items in pages:
+                with _unexpected_response(path):
+                    found = first_external_at(items, author_login, field)
+                read += 1
+                if found is not None:
+                    return found
+                if read >= MAX_RESPONSE_PAGES:
+                    logger.debug(
+                        "No external response in first %d pages of %s; treating as none",
+                        MAX_RESPONSE_PAGES,
+                        path,
+                    )
+                    return None
+        return None
+
+    async def fetch_pr_responses(
+        self,
+        owner: str,
+        repo: str,
+        prs: Iterable[PullRequest],
+        *,
+        since: datetime,
+        sample_size: int,
+    ) -> tuple[PullRequestResponse, ...]:
+        """First-review times for the ``sample_size`` most recently created eligible PRs.
+
+        Eligible (same definition as :func:`repopulse.metrics.pulls.pr_review_wait`): not a
+        draft, author not a bot (a ``None`` author is kept) and ``created_at >= since``.
+        Filtering happens before sampling so no requests are spent on PRs the metric drops.
+
+        One ``GET .../pulls/{n}/reviews`` per sampled PR, run concurrently (bounded by the
+        client semaphore). A review counts if its author is neither the PR author nor a bot
+        and it has been submitted (pending reviews are ignored). A PR that returns 404
+        (e.g. deleted) is left out of the result; other errors propagate.
+        Result order: newest PR first.
+        """
+
+        async def one(pr: PullRequest) -> PullRequestResponse | None:
+            path = f"/repos/{owner}/{repo}/pulls/{pr.number}/reviews"
+            author = pr.author.login if pr.author else None
+            try:
+                at = await self._first_response_at(owner, repo, path, author, "submitted_at")
+            except RepoNotFound:
+                logger.info("Skipping PR #%d of %s/%s: not found", pr.number, owner, repo)
+                return None
+            return PullRequestResponse(number=pr.number, first_review_at=at)
+
+        eligible = (
+            pr for pr in prs if not pr.draft and not _is_bot(pr.author) and pr.created_at >= since
+        )
+        sample = most_recent(eligible, _check_sample_size(sample_size))
+        results = await asyncio.gather(*(one(pr) for pr in sample))
+        return tuple(r for r in results if r is not None)
+
+    async def fetch_issue_responses(
+        self,
+        owner: str,
+        repo: str,
+        issues: Iterable[Issue],
+        *,
+        since: datetime,
+        sample_size: int,
+    ) -> tuple[IssueResponse, ...]:
+        """First-response times for the ``sample_size`` most recently created eligible issues.
+
+        Eligible (same definition as :func:`repopulse.metrics.issues.issue_first_response`):
+        author not a bot (a ``None`` author is kept) and ``created_at >= since``. Filtering
+        happens before sampling so no requests are spent on issues the metric drops.
+
+        One ``GET .../issues/{n}/comments`` per sampled issue that has comments (an issue
+        whose ``comments`` count is 0 gets ``None`` without a request). A comment counts if
+        its author is neither the issue author nor a bot. Issues returning 404 are left out
+        of the result; other errors propagate. Result order: newest issue first.
+        """
+
+        async def one(issue: Issue) -> IssueResponse | None:
+            if issue.comments == 0:
+                return IssueResponse(number=issue.number, first_response_at=None)
+            path = f"/repos/{owner}/{repo}/issues/{issue.number}/comments"
+            author = issue.author.login if issue.author else None
+            try:
+                at = await self._first_response_at(owner, repo, path, author, "created_at")
+            except RepoNotFound:
+                logger.info("Skipping issue #%d of %s/%s: not found", issue.number, owner, repo)
+                return None
+            return IssueResponse(number=issue.number, first_response_at=at)
+
+        eligible = (i for i in issues if not _is_bot(i.author) and i.created_at >= since)
+        sample = most_recent(eligible, _check_sample_size(sample_size))
+        results = await asyncio.gather(*(one(issue) for issue in sample))
+        return tuple(r for r in results if r is not None)
+
     async def fetch_snapshot(
         self,
         owner: str,
@@ -546,6 +667,7 @@ class GitHubClient:
         since: datetime | None = None,
         *,
         since_days: int = 90,
+        response_sample_size: int = 100,
     ) -> RepoSnapshot:
         """Fetch everything needed for one analysis run.
 
@@ -554,7 +676,9 @@ class GitHubClient:
         responses (the query string is part of the cache key).
 
         The repository is fetched first so a missing repo fails fast with
-        :class:`RepoNotFound`; the collections are then fetched concurrently.
+        :class:`RepoNotFound`; the collections are then fetched concurrently. Finally the
+        review/first-response data for the ``response_sample_size`` most recent PRs and
+        issues is fetched concurrently (``0`` disables it: no extra requests).
         """
         now = self._clock()
         if since is None:
@@ -565,6 +689,7 @@ class GitHubClient:
             msg = "since must be a timezone-aware datetime"
             raise ValueError(msg)
         since = since.astimezone(UTC)
+        _check_sample_size(response_sample_size)
 
         repo_info = await self.get_repo(owner, repo)
         commits, pulls, issues, contributors, releases = await asyncio.gather(
@@ -573,6 +698,14 @@ class GitHubClient:
             self.list_issues(owner, repo, since),
             self.list_contributors(owner, repo),
             self.list_releases(owner, repo, since),
+        )
+        pr_responses, issue_responses = await asyncio.gather(
+            self.fetch_pr_responses(
+                owner, repo, pulls, since=since, sample_size=response_sample_size
+            ),
+            self.fetch_issue_responses(
+                owner, repo, issues, since=since, sample_size=response_sample_size
+            ),
         )
         return RepoSnapshot(
             repo=repo_info,
@@ -583,4 +716,7 @@ class GitHubClient:
             issues=tuple(issues),
             contributors=tuple(contributors),
             releases=tuple(releases),
+            pr_responses=pr_responses,
+            issue_responses=issue_responses,
+            response_sample_size=response_sample_size,
         )

@@ -82,7 +82,7 @@ Planned additions: httpx (async GitHub client), SQLite cache, Jinja2 + Plotly (H
 
 - [x] 01. Project skeleton and CI
 - [x] 02. GitHub API client and cache
-- [ ] 03. Metrics engine
+- [x] 03. Metrics engine
 - [ ] 04. CLI experience
 - [ ] 05. Interactive HTML report
 - [ ] 06. AI-powered summary

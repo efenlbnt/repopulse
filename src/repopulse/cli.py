@@ -73,6 +73,19 @@ def analyze(
             show_default=False,
         ),
     ] = None,
+    sample_size: Annotated[
+        int | None,
+        typer.Option(
+            "--sample-size",
+            min=0,
+            help=(
+                "Number of most recent PRs/issues whose reviews and comments are fetched "
+                "(0 disables; default: REPOPULSE_RESPONSE_SAMPLE_SIZE, i.e. 100, "
+                "or 0 without a token)."
+            ),
+            show_default=False,
+        ),
+    ] = None,
     no_cache: Annotated[
         bool,
         typer.Option("--no-cache", help="Bypass the local response cache."),
@@ -87,6 +100,11 @@ def analyze(
             "[yellow]GITHUB_TOKEN is not set: unauthenticated requests are limited to "
             "60 per hour.[/yellow]"
         )
+        if sample_size:
+            err_console.print(
+                f"[yellow]--sample-size {sample_size} without a token needs up to "
+                f"{2 * sample_size} extra requests and will likely hit the rate limit.[/yellow]"
+            )
 
     def on_wait(seconds: float, reason: str) -> None:
         err_console.print(f"[yellow]{reason}; waiting {seconds:.0f}s before retrying...[/yellow]")
@@ -101,12 +119,18 @@ def analyze(
                     settings=settings,
                     use_cache=not no_cache,
                     since_days=days,
+                    response_sample_size=sample_size,
                     on_rate_limit_wait=on_wait,
                 )
             )
     except GitHubError as exc:
         err_console.print(f"[red]Error:[/red] {exc.message}", highlight=False)
         raise typer.Exit(code=1) from None
+    if result.sampling_disabled_reason is not None:
+        err_console.print(
+            "[yellow]Review/response sampling is disabled without a token "
+            "(set GITHUB_TOKEN).[/yellow]"
+        )
     _print_summary(result, elapsed=time.perf_counter() - started, cache_enabled=not no_cache)
 
 

@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from repopulse.config import Settings, get_settings
 
@@ -88,6 +89,7 @@ def test_client_settings_defaults() -> None:
     assert settings.cache_ttl_seconds == 3600
     assert settings.default_since_days == 90
     assert settings.max_concurrency == 8
+    assert settings.response_sample_size == 100
     assert settings.github_api_url == "https://api.github.com"
 
 
@@ -95,6 +97,7 @@ def test_client_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REPOPULSE_CACHE_TTL_SECONDS", "60")
     monkeypatch.setenv("REPOPULSE_DEFAULT_SINCE_DAYS", "30")
     monkeypatch.setenv("REPOPULSE_MAX_CONCURRENCY", "2")
+    monkeypatch.setenv("REPOPULSE_RESPONSE_SAMPLE_SIZE", "0")
     monkeypatch.setenv("REPOPULSE_GITHUB_API_URL", "https://ghe.example.com/api/v3")
 
     settings = Settings()
@@ -102,6 +105,7 @@ def test_client_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.cache_ttl_seconds == 60
     assert settings.default_since_days == 30
     assert settings.max_concurrency == 2
+    assert settings.response_sample_size == 0
     assert settings.github_api_url == "https://ghe.example.com/api/v3"
 
 
@@ -113,3 +117,10 @@ def test_empty_values_in_dotenv_are_treated_as_unset(tmp_path: Path) -> None:
     assert settings.github_token is None
     assert settings.anthropic_api_key is None
     assert settings.ai_enabled is False
+
+
+def test_negative_response_sample_size_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REPOPULSE_RESPONSE_SAMPLE_SIZE", "-1")
+
+    with pytest.raises(ValidationError):
+        Settings()
