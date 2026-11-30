@@ -1,0 +1,586 @@
+"""Async GitHub REST API client.
+
+Features: token auth, ``Link`` header pagination, ``since`` filtering, rate-limit tracking
+and waiting, a concurrency semaphore and ETag-based response caching (see
+:mod:`repopulse.cache.base` for the cache contract).
+"""
+
+import asyncio
+import hashlib
+import json
+import logging
+import re
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
+from contextlib import aclosing, contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from types import TracebackType
+from typing import Any, NamedTuple, Self
+
+import httpx
+from pydantic import ValidationError
+
+from repopulse import __version__
+from repopulse.cache.base import CachedResponse, NullCache, ResponseCache
+from repopulse.config import Settings
+from repopulse.github.errors import AuthenticationError, GitHubError, RateLimited, RepoNotFound
+from repopulse.models import (
+    Commit,
+    Contributor,
+    Issue,
+    PullRequest,
+    Release,
+    Repo,
+    RepoSnapshot,
+)
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_BASE_URL = "https://api.github.com"
+PER_PAGE = 100
+MAX_CONTRIBUTORS = 500
+"""Upper bound on fetched contributors (5 pages); enough for bus-factor style metrics."""
+MAX_RATE_LIMIT_RETRIES = 3
+"""How many times one request is retried after a rate-limit wait before giving up."""
+DEFAULT_SECONDARY_WAIT_SECONDS = 60.0
+"""Wait used for a secondary rate limit without ``Retry-After`` (per GitHub docs)."""
+
+_NEXT_LINK_RE = re.compile(r'<([^>]+)>\s*;\s*rel="?next"?')
+
+Clock = Callable[[], datetime]
+Sleep = Callable[[float], Awaitable[None]]
+RateLimitWaitCallback = Callable[[float, str], None]
+"""Called as ``callback(wait_seconds, reason)`` right before the client sleeps."""
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _iso(value: datetime) -> str:
+    """Format an aware datetime as the ``YYYY-MM-DDTHH:MM:SSZ`` form GitHub expects."""
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_next_link(link_header: str | None) -> str | None:
+    """Return the ``rel="next"`` URL from a raw ``Link`` header, or ``None`` if absent."""
+    if not link_header:
+        return None
+    for part in link_header.split(","):
+        match = _NEXT_LINK_RE.search(part)
+        if match:
+            return match.group(1)
+    return None
+
+
+def _token_fingerprint(token: str | None) -> str:
+    """Short, non-reversible identity used to partition the response cache per token."""
+    if not token:
+        return "anon"
+    return hashlib.sha256(token.encode()).hexdigest()[:12]
+
+
+def _describe(exc: Exception) -> str:
+    """One-line description of a parsing error (no tracebacks, no raw payloads)."""
+    if isinstance(exc, KeyError):
+        return f"missing field {exc.args[0]!r}"
+    if isinstance(exc, ValidationError):
+        error = exc.errors()[0]
+        loc = ".".join(str(part) for part in error["loc"]) or "value"
+        return f"invalid field {loc!r} ({error['msg']})"
+    return f"{type(exc).__name__}: {exc}"
+
+
+@contextmanager
+def _unexpected_response(path: str) -> Iterator[None]:
+    """Turn data-shape errors while parsing a GitHub payload into :class:`GitHubError`."""
+    try:
+        yield
+    except (KeyError, TypeError, ValueError) as exc:  # ValidationError is a ValueError
+        msg = f"Unexpected response from GitHub for {path}: {_describe(exc)}"
+        raise GitHubError(msg) from exc
+
+
+@dataclass(frozen=True, slots=True)
+class RateLimitStatus:
+    """Rate-limit state reported by GitHub (see :attr:`GitHubClient.rate_limit`)."""
+
+    limit: int | None
+    remaining: int
+    reset_at: datetime
+    resource: str | None
+
+
+def _parse_rate_limit(response: httpx.Response) -> RateLimitStatus | None:
+    """Read the ``X-RateLimit-*`` headers; missing or malformed headers yield ``None``."""
+    headers = response.headers
+    remaining = headers.get("X-RateLimit-Remaining")
+    reset = headers.get("X-RateLimit-Reset")
+    if remaining is None or reset is None:
+        return None
+    limit = headers.get("X-RateLimit-Limit")
+    try:
+        return RateLimitStatus(
+            limit=int(limit) if limit is not None else None,
+            remaining=int(remaining),
+            reset_at=datetime.fromtimestamp(int(reset), tz=UTC),
+            resource=headers.get("X-RateLimit-Resource"),
+        )
+    except (ValueError, OverflowError, OSError):  # garbage or out-of-range timestamp
+        return None
+
+
+class _Page(NamedTuple):
+    data: Any
+    link: str | None
+
+
+class GitHubClient:
+    """Async client for the subset of the GitHub REST API RepoPulse needs.
+
+    Use as an async context manager::
+
+        async with GitHubClient(token=token) as client:
+            snapshot = await client.fetch_snapshot("fastapi", "fastapi")
+
+    The client does not own ``cache`` (the caller closes it); it creates and closes its own
+    :class:`httpx.AsyncClient`. Cache keys are prefixed with a fingerprint of the token so
+    different credentials never share cached responses.
+
+    Rate limits: on a 403/429 with ``X-RateLimit-Remaining: 0`` the client waits until
+    ``X-RateLimit-Reset``; on a 403/429 with ``Retry-After`` (secondary rate limit) it waits
+    that long; a 429, or a 403 whose message mentions a secondary rate limit, without
+    either header waits ``DEFAULT_SECONDARY_WAIT_SECONDS``. Each request is retried at most
+    ``MAX_RATE_LIMIT_RETRIES`` times, and if a single wait would exceed
+    ``max_rate_limit_wait_seconds`` :class:`RateLimited` is raised immediately instead.
+    """
+
+    def __init__(
+        self,
+        token: str | None = None,
+        *,
+        cache: ResponseCache | None = None,
+        cache_ttl_seconds: int = 3600,
+        max_concurrency: int = 8,
+        base_url: str = DEFAULT_BASE_URL,
+        max_rate_limit_wait_seconds: float = 60.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+        clock: Clock = _utc_now,
+        sleep: Sleep = asyncio.sleep,
+        on_rate_limit_wait: RateLimitWaitCallback | None = None,
+    ) -> None:
+        """Create a client.
+
+        Args:
+            token: GitHub token; sent as ``Authorization: Bearer``. Never logged.
+            cache: Response cache; defaults to :class:`NullCache` (no caching).
+            cache_ttl_seconds: Entries younger than this are served without a request.
+            max_concurrency: Maximum number of in-flight HTTP requests.
+            base_url: API root, e.g. ``https://api.github.com``.
+            max_rate_limit_wait_seconds: Longest single rate-limit wait before giving up.
+            transport: Optional httpx transport (e.g. :class:`httpx.MockTransport` in tests).
+            clock: Returns the current aware datetime (injectable for tests).
+            sleep: Async sleep function (injectable for tests).
+            on_rate_limit_wait: Optional hook to show waits to the user (e.g. Rich status).
+        """
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": f"repopulse/{__version__}",
+        }
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        self._http = httpx.AsyncClient(
+            base_url=base_url,
+            headers=headers,
+            timeout=httpx.Timeout(30.0),
+            follow_redirects=True,
+            transport=transport,
+        )
+        self._cache: ResponseCache = cache if cache is not None else NullCache()
+        self._cache_identity = _token_fingerprint(token)
+        self._cache_ttl_seconds = cache_ttl_seconds
+        self._semaphore = asyncio.Semaphore(max_concurrency)
+        self._max_wait = max_rate_limit_wait_seconds
+        self._clock = clock
+        self._sleep = sleep
+        self._on_rate_limit_wait = on_rate_limit_wait
+        self._rate_limit: RateLimitStatus | None = None
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: Settings,
+        cache: ResponseCache | None = None,
+        **kwargs: Any,
+    ) -> Self:
+        """Build a client from application settings; ``kwargs`` override constructor args."""
+        token = settings.github_token.get_secret_value() if settings.github_token else None
+        return cls(
+            token=token,
+            cache=cache,
+            cache_ttl_seconds=settings.cache_ttl_seconds,
+            max_concurrency=settings.max_concurrency,
+            base_url=settings.github_api_url,
+            **kwargs,
+        )
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        await self.aclose()
+
+    async def aclose(self) -> None:
+        """Close the underlying HTTP client."""
+        await self._http.aclose()
+
+    @property
+    def rate_limit(self) -> RateLimitStatus | None:
+        """Latest known rate-limit state (``None`` before any request).
+
+        Concurrent responses can arrive out of order, so within one reset window the lowest
+        ``remaining`` seen is kept; a response with a later reset time starts a new window.
+        """
+        return self._rate_limit
+
+    # ------------------------------------------------------------------ low level
+
+    async def _get(
+        self,
+        url: str,
+        params: dict[str, str | int] | None = None,
+        *,
+        repo_ref: tuple[str, str] | None = None,
+    ) -> _Page:
+        """GET one URL through the cache, semaphore and rate-limit handling.
+
+        ``repo_ref`` turns a 404 into :class:`RepoNotFound` for that repository.
+        """
+        request = self._http.build_request("GET", url, params=params)
+        path = request.url.path
+        key = f"{self._cache_identity}:{request.url}"
+        entry = self._cache.get(key)
+        cached_data: Any = None
+        if entry is not None:
+            try:
+                cached_data = json.loads(entry.body)
+            except ValueError:
+                logger.warning("Ignoring corrupt cache entry for %s", path)
+                entry = None
+        if entry is not None and entry.is_fresh(self._cache_ttl_seconds, now=self._clock()):
+            return _Page(cached_data, entry.link)
+        if entry is not None and entry.etag:
+            request.headers["If-None-Match"] = entry.etag
+
+        for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+            response = await self._send(request)
+            rate_limit = _parse_rate_limit(response)
+            self._update_rate_limit(rate_limit)
+            status = response.status_code
+
+            if status == 304 and entry is not None:
+                self._cache.put(entry.model_copy(update={"fetched_at": self._clock()}))
+                return _Page(cached_data, entry.link)
+            if status == 204:
+                return _Page([], None)
+            if 200 <= status < 300:
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    msg = f"Unexpected response from GitHub for {path}: body is not valid JSON"
+                    raise GitHubError(msg, status_code=status) from exc
+                self._cache.put(
+                    CachedResponse(
+                        url=key,
+                        etag=response.headers.get("ETag"),
+                        body=response.text,
+                        link=response.headers.get("Link"),
+                        fetched_at=self._clock(),
+                    )
+                )
+                return _Page(data, response.headers.get("Link"))
+            if status in (403, 429):
+                wait = self._rate_limit_wait(response, rate_limit)
+                if wait is not None:
+                    reset_at = self._clock() + timedelta(seconds=wait)
+                    if wait > self._max_wait or attempt == MAX_RATE_LIMIT_RETRIES:
+                        raise RateLimited(reset_at, status_code=status)
+                    await self._wait(wait, f"GitHub rate limit hit (HTTP {status})")
+                    continue
+            self._raise_for_status(response, repo_ref)
+
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    async def _send(self, request: httpx.Request) -> httpx.Response:
+        async with self._semaphore:
+            try:
+                return await self._http.send(request)
+            except httpx.HTTPError as exc:
+                msg = f"Network error while contacting GitHub ({type(exc).__name__}): {exc}"
+                raise GitHubError(msg) from exc
+
+    async def _wait(self, seconds: float, reason: str) -> None:
+        logger.warning("%s; waiting %.0f s", reason, seconds)
+        if self._on_rate_limit_wait is not None:
+            self._on_rate_limit_wait(seconds, reason)
+        await self._sleep(seconds)
+
+    def _update_rate_limit(self, new: RateLimitStatus | None) -> None:
+        if new is None:
+            return
+        current = self._rate_limit
+        if (
+            current is None
+            or new.reset_at > current.reset_at
+            or (new.reset_at == current.reset_at and new.remaining < current.remaining)
+        ):
+            self._rate_limit = new
+
+    def _rate_limit_wait(
+        self, response: httpx.Response, rate_limit: RateLimitStatus | None
+    ) -> float | None:
+        """Seconds to wait before retrying a 403/429, or ``None`` if it is not a rate limit.
+
+        ``rate_limit`` is the state parsed from this response's headers.
+        """
+        retry_after = response.headers.get("Retry-After")
+        if retry_after is not None:
+            try:
+                return max(float(retry_after), 0.0)
+            except ValueError:
+                return DEFAULT_SECONDARY_WAIT_SECONDS
+        if rate_limit is not None and rate_limit.remaining == 0:
+            delta = (rate_limit.reset_at - self._clock()).total_seconds()
+            return max(delta, 0.0) + 1.0  # 1 s margin for clock skew
+        if response.status_code == 429 or "secondary rate limit" in response.text.lower():
+            return DEFAULT_SECONDARY_WAIT_SECONDS
+        return None
+
+    @staticmethod
+    def _raise_for_status(response: httpx.Response, repo_ref: tuple[str, str] | None) -> None:
+        status = response.status_code
+        if status == 401:
+            raise AuthenticationError
+        if status == 404 and repo_ref is not None:
+            raise RepoNotFound(*repo_ref)
+        try:
+            detail = str(response.json().get("message", ""))
+        except (ValueError, AttributeError):
+            detail = ""
+        msg = f"GitHub API request failed: HTTP {status} for {response.request.url.path}"
+        if detail:
+            msg += f" ({detail})"
+        raise GitHubError(msg, status_code=status)
+
+    async def iter_pages(
+        self,
+        path: str,
+        params: dict[str, str | int] | None = None,
+        *,
+        repo_ref: tuple[str, str] | None = None,
+    ) -> AsyncGenerator[list[dict[str, Any]]]:
+        """Yield each page of a list endpoint, following ``Link: rel="next"``.
+
+        ``per_page=100`` is added to ``params``. The next page is only requested when the
+        consumer asks for it, so breaking out of the loop stops pagination (wrap the
+        iterator in :func:`contextlib.aclosing` to close it promptly).
+        """
+        url: str | None = path
+        page_params: dict[str, str | int] | None = {**(params or {}), "per_page": PER_PAGE}
+        while url is not None:
+            page = await self._get(url, page_params, repo_ref=repo_ref)
+            if not isinstance(page.data, list):
+                msg = f"Unexpected response from GitHub for {path}: expected a JSON list"
+                raise GitHubError(msg)
+            yield page.data
+            url = parse_next_link(page.link)
+            page_params = None  # the next link already carries the full query string
+
+    # ------------------------------------------------------------------ endpoints
+
+    async def get_repo(self, owner: str, repo: str) -> Repo:
+        """``GET /repos/{owner}/{repo}``; raises :class:`RepoNotFound` on 404."""
+        path = f"/repos/{owner}/{repo}"
+        page = await self._get(path, repo_ref=(owner, repo))
+        with _unexpected_response(path):
+            return Repo.from_api(page.data)
+
+    async def list_commits(self, owner: str, repo: str, since: datetime) -> list[Commit]:
+        """Commits on the default branch since ``since`` (``GET .../commits?since=``).
+
+        An empty repository (HTTP 409) yields an empty list.
+        """
+        commits: list[Commit] = []
+        path = f"/repos/{owner}/{repo}/commits"
+        pages = self.iter_pages(path, {"since": _iso(since)}, repo_ref=(owner, repo))
+        try:
+            async with aclosing(pages):
+                async for items in pages:
+                    with _unexpected_response(path):
+                        commits.extend(Commit.from_api(item) for item in items)
+        except GitHubError as exc:
+            if exc.status_code == 409:  # "Git Repository is empty."
+                return []
+            raise
+        return commits
+
+    async def list_pull_requests(self, owner: str, repo: str, since: datetime) -> list[PullRequest]:
+        """Pull requests relevant to the window starting at ``since``.
+
+        The pulls endpoint has no ``since`` parameter, so PRs are listed by
+        ``updated_at`` descending and pagination stops at the first PR updated before
+        ``since`` (nothing after it can have changed inside the window).
+
+        Of the PRs updated in the window, only those with an event in it are kept:
+        ``created_at``, ``closed_at`` or ``merged_at`` >= ``since``. This drops PRs that
+        were merely commented on/labelled recently, which do not affect window metrics.
+        Consequence: a PR opened before ``since`` that is still open is not returned.
+        """
+        result: list[PullRequest] = []
+        path = f"/repos/{owner}/{repo}/pulls"
+        pages = self.iter_pages(
+            path,
+            {"state": "all", "sort": "updated", "direction": "desc"},
+            repo_ref=(owner, repo),
+        )
+        async with aclosing(pages):
+            async for items in pages:
+                reached_end = False
+                for item in items:
+                    with _unexpected_response(path):
+                        if datetime.fromisoformat(item["updated_at"]) < since:
+                            reached_end = True
+                            break
+                        pr = PullRequest.from_api(item)
+                    events = (pr.created_at, pr.closed_at, pr.merged_at)
+                    if any(ts is not None and ts >= since for ts in events):
+                        result.append(pr)
+                if reached_end:
+                    break
+        return result
+
+    async def list_issues(self, owner: str, repo: str, since: datetime) -> list[Issue]:
+        """Issues (pull requests excluded) relevant to the window starting at ``since``.
+
+        Uses ``GET .../issues?state=all&since=`` (GitHub filters on ``updated_at``), then
+        keeps issues created or closed at/after ``since``.
+        """
+        result: list[Issue] = []
+        path = f"/repos/{owner}/{repo}/issues"
+        pages = self.iter_pages(
+            path, {"state": "all", "since": _iso(since)}, repo_ref=(owner, repo)
+        )
+        async with aclosing(pages):
+            async for items in pages:
+                for item in items:
+                    with _unexpected_response(path):
+                        if Issue.is_pull_request(item):
+                            continue
+                        issue = Issue.from_api(item)
+                    if issue.created_at >= since or (
+                        issue.closed_at is not None and issue.closed_at >= since
+                    ):
+                        result.append(issue)
+        return result
+
+    async def list_contributors(self, owner: str, repo: str) -> list[Contributor]:
+        """All-time contributors (``GET .../contributors``, no ``anon``), capped at 500.
+
+        For very large repositories GitHub refuses this list with HTTP 403 ("too large to
+        list contributors"); that case returns an empty list with a warning instead of
+        failing the whole analysis.
+        """
+        result: list[Contributor] = []
+        path = f"/repos/{owner}/{repo}/contributors"
+        pages = self.iter_pages(path, repo_ref=(owner, repo))
+        try:
+            async with aclosing(pages):
+                async for items in pages:
+                    with _unexpected_response(path):
+                        result.extend(Contributor.from_api(item) for item in items)
+                    if len(result) >= MAX_CONTRIBUTORS:
+                        break
+        except GitHubError as exc:
+            if exc.status_code != 403 or isinstance(exc, RateLimited):
+                raise
+            logger.warning("Contributor list unavailable for %s/%s: %s", owner, repo, exc)
+            return []
+        return result[:MAX_CONTRIBUTORS]
+
+    async def list_releases(self, owner: str, repo: str, since: datetime) -> list[Release]:
+        """Published releases with ``published_at >= since``.
+
+        Drafts (``published_at`` is ``None``; only visible with push access) are excluded.
+        The endpoint returns newest first, so no further page is requested after a page
+        containing a release published before ``since``.
+        """
+        result: list[Release] = []
+        path = f"/repos/{owner}/{repo}/releases"
+        pages = self.iter_pages(path, repo_ref=(owner, repo))
+        async with aclosing(pages):
+            async for items in pages:
+                reached_end = False
+                for item in items:
+                    with _unexpected_response(path):
+                        release = Release.from_api(item)
+                    if release.draft or release.published_at is None:
+                        continue
+                    if release.published_at >= since:
+                        result.append(release)
+                    else:
+                        reached_end = True
+                if reached_end:
+                    break
+        return result
+
+    async def fetch_snapshot(
+        self,
+        owner: str,
+        repo: str,
+        since: datetime | None = None,
+        *,
+        since_days: int = 90,
+    ) -> RepoSnapshot:
+        """Fetch everything needed for one analysis run.
+
+        ``since`` must be timezone-aware. When omitted it defaults to ``since_days`` before
+        now, truncated to midnight UTC so repeated runs on the same day reuse cached
+        responses (the query string is part of the cache key).
+
+        The repository is fetched first so a missing repo fails fast with
+        :class:`RepoNotFound`; the collections are then fetched concurrently.
+        """
+        now = self._clock()
+        if since is None:
+            since = (now.astimezone(UTC) - timedelta(days=since_days)).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+        elif since.tzinfo is None:
+            msg = "since must be a timezone-aware datetime"
+            raise ValueError(msg)
+        since = since.astimezone(UTC)
+
+        repo_info = await self.get_repo(owner, repo)
+        commits, pulls, issues, contributors, releases = await asyncio.gather(
+            self.list_commits(owner, repo, since),
+            self.list_pull_requests(owner, repo, since),
+            self.list_issues(owner, repo, since),
+            self.list_contributors(owner, repo),
+            self.list_releases(owner, repo, since),
+        )
+        return RepoSnapshot(
+            repo=repo_info,
+            since=since,
+            fetched_at=now,
+            commits=tuple(commits),
+            pull_requests=tuple(pulls),
+            issues=tuple(issues),
+            contributors=tuple(contributors),
+            releases=tuple(releases),
+        )

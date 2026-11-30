@@ -1,0 +1,48 @@
+{
+  "id": 700000001,
+  "node_id": "R_kgDOKbR0Aw",
+  "name": "rocket",
+  "full_name": "acme/rocket",
+  "private": false,
+  "owner": {
+    "login": "acme",
+    "id": 2001,
+    "node_id": "O_kgDOAAAH0Q",
+    "avatar_url": "https://avatars.githubusercontent.com/u/2001?v=4",
+    "url": "https://api.github.com/users/acme",
+    "html_url": "https://github.com/acme",
+    "type": "Organization",
+    "site_admin": false
+  },
+  "html_url": "https://github.com/acme/rocket",
+  "description": "A tiny launch-sequence toolkit for model rockets.",
+  "fork": false,
+  "url": "https://api.github.com/repos/acme/rocket",
+  "created_at": "2024-03-14T09:26:53Z",
+  "updated_at": "2026-11-29T10:05:00Z",
+  "pushed_at": "2026-11-29T10:00:00Z",
+  "homepage": "https://rocket.acme.dev",
+  "size": 1843,
+  "stargazers_count": 1287,
+  "watchers_count": 1287,
+  "language": "Python",
+  "forks_count": 94,
+  "archived": false,
+  "disabled": false,
+  "open_issues_count": 4,
+  "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+  },
+  "topics": [
+    "rockets",
+    "python",
+    "cli"
+  ],
+  "visibility": "public",
+  "default_branch": "main",
+  "subscribers_count": 41
+}

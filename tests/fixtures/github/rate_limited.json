@@ -1,0 +1,5 @@
+{
+  "message": "API rate limit exceeded for user ID 1001. If you reach out to GitHub Support for help, please include the request ID 0400:3B9C:1A2B3C:4D5E6F:67890ABC and timestamp 2026-11-30 00:00:00 UTC.",
+  "documentation_url": "https://docs.github.com/rest/overview/rate-limits-for-the-rest-api",
+  "status": "403"
+}

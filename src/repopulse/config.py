@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     )
     ai_model: str = "claude-sonnet-5-5"
     cache_path: Path = Path.home() / ".cache" / "repopulse" / "cache.sqlite3"
+    cache_ttl_seconds: int = Field(default=3600, ge=0)
+    default_since_days: int = Field(default=90, ge=1)
+    max_concurrency: int = Field(default=8, ge=1)
+    github_api_url: str = "https://api.github.com"
 
     @field_validator("cache_path")
     @classmethod

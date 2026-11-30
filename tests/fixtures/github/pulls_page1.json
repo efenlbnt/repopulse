@@ -1,0 +1,113 @@
+[
+  {
+    "url": "https://api.github.com/repos/acme/rocket/pulls/42",
+    "id": 2100000042,
+    "node_id": "PR_kwDOKbR0A8442",
+    "html_url": "https://github.com/acme/rocket/pull/42",
+    "number": 42,
+    "state": "open",
+    "locked": false,
+    "title": "Add launch countdown sequence",
+    "user": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "MDQ6VXNlcj1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": null,
+    "labels": [],
+    "created_at": "2026-11-25T08:00:00Z",
+    "updated_at": "2026-11-29T10:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": false,
+    "head": {
+      "ref": "feature-42",
+      "sha": "f79bb8034388e1bef4540265292927f020fdeb1c"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "cc40b4860159ed66fe2f7d518168203bffad040e"
+    },
+    "author_association": "MEMBER"
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/pulls/41",
+    "id": 2100000041,
+    "node_id": "PR_kwDOKbR0A8441",
+    "html_url": "https://github.com/acme/rocket/pull/41",
+    "number": 41,
+    "state": "closed",
+    "locked": false,
+    "title": "Clamp thrust curve to motor limits",
+    "user": {
+      "login": "bob",
+      "id": 1002,
+      "node_id": "MDQ6VXNlcj1002",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1002?v=4",
+      "url": "https://api.github.com/users/bob",
+      "html_url": "https://github.com/bob",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": null,
+    "labels": [],
+    "created_at": "2026-11-18T09:00:00Z",
+    "updated_at": "2026-11-19T15:30:00Z",
+    "closed_at": "2026-11-19T15:30:00Z",
+    "merged_at": "2026-11-19T15:30:00Z",
+    "merge_commit_sha": "df799c07b590cee409a473bb0c7e864e96562c37",
+    "draft": false,
+    "head": {
+      "ref": "feature-41",
+      "sha": "ff6be1f9c318bbe7648abb1e0070666e2226bf99"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "17188e86818330d37c55840c45e4bcc3e1ddd2a1"
+    },
+    "author_association": "MEMBER"
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/pulls/40",
+    "id": 2100000040,
+    "node_id": "PR_kwDOKbR0A8440",
+    "html_url": "https://github.com/acme/rocket/pull/40",
+    "number": 40,
+    "state": "open",
+    "locked": false,
+    "title": "WIP: parachute deployment altimeter",
+    "user": {
+      "login": "carol",
+      "id": 1003,
+      "node_id": "MDQ6VXNlcj1003",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1003?v=4",
+      "url": "https://api.github.com/users/carol",
+      "html_url": "https://github.com/carol",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": null,
+    "labels": [],
+    "created_at": "2026-11-01T11:00:00Z",
+    "updated_at": "2026-11-12T17:20:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": true,
+    "head": {
+      "ref": "feature-40",
+      "sha": "f60c457b519ee411a8addce384d5d991ba9547e4"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "62fae7fe35cf6ff28cfb35cf00b90d667335cbfa"
+    },
+    "author_association": "MEMBER"
+  }
+]

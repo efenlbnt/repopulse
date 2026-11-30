@@ -1,0 +1,57 @@
+[
+  {
+    "login": "alice",
+    "id": 1001,
+    "node_id": "MDQ6VXNlcj1001",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+    "url": "https://api.github.com/users/alice",
+    "html_url": "https://github.com/alice",
+    "type": "User",
+    "site_admin": false,
+    "contributions": 120
+  },
+  {
+    "login": "bob",
+    "id": 1002,
+    "node_id": "MDQ6VXNlcj1002",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1002?v=4",
+    "url": "https://api.github.com/users/bob",
+    "html_url": "https://github.com/bob",
+    "type": "User",
+    "site_admin": false,
+    "contributions": 64
+  },
+  {
+    "login": "dependabot[bot]",
+    "id": 49699333,
+    "node_id": "MDQ6VXNlcj49699333",
+    "avatar_url": "https://avatars.githubusercontent.com/u/49699333?v=4",
+    "url": "https://api.github.com/users/dependabot[bot]",
+    "html_url": "https://github.com/dependabot[bot]",
+    "type": "Bot",
+    "site_admin": false,
+    "contributions": 31
+  },
+  {
+    "login": "carol",
+    "id": 1003,
+    "node_id": "MDQ6VXNlcj1003",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1003?v=4",
+    "url": "https://api.github.com/users/carol",
+    "html_url": "https://github.com/carol",
+    "type": "User",
+    "site_admin": false,
+    "contributions": 12
+  },
+  {
+    "login": "dave",
+    "id": 1004,
+    "node_id": "MDQ6VXNlcj1004",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1004?v=4",
+    "url": "https://api.github.com/users/dave",
+    "html_url": "https://github.com/dave",
+    "type": "User",
+    "site_admin": false,
+    "contributions": 3
+  }
+]

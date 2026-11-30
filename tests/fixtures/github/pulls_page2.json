@@ -1,0 +1,113 @@
+[
+  {
+    "url": "https://api.github.com/repos/acme/rocket/pulls/38",
+    "id": 2100000038,
+    "node_id": "PR_kwDOKbR0A8438",
+    "html_url": "https://github.com/acme/rocket/pull/38",
+    "number": 38,
+    "state": "closed",
+    "locked": false,
+    "title": "build(deps): bump pydantic from 2.8.0 to 2.9.0",
+    "user": {
+      "login": "dependabot[bot]",
+      "id": 49699333,
+      "node_id": "MDQ6VXNlcj49699333",
+      "avatar_url": "https://avatars.githubusercontent.com/u/49699333?v=4",
+      "url": "https://api.github.com/users/dependabot[bot]",
+      "html_url": "https://github.com/dependabot[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "body": null,
+    "labels": [],
+    "created_at": "2026-10-05T06:00:00Z",
+    "updated_at": "2026-10-20T13:00:00Z",
+    "closed_at": "2026-10-20T13:00:00Z",
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": false,
+    "head": {
+      "ref": "feature-38",
+      "sha": "33a44cdeabf61bf0f9a9d3885aad593525fd5f87"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "ab97e49ee8c27dbf42364b64b3979dc41d3fb054"
+    },
+    "author_association": "NONE"
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/pulls/37",
+    "id": 2100000037,
+    "node_id": "PR_kwDOKbR0A8437",
+    "html_url": "https://github.com/acme/rocket/pull/37",
+    "number": 37,
+    "state": "closed",
+    "locked": false,
+    "title": "Support multi-stage rockets",
+    "user": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "MDQ6VXNlcj1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": null,
+    "labels": [],
+    "created_at": "2026-08-20T10:00:00Z",
+    "updated_at": "2026-09-02T09:00:00Z",
+    "closed_at": "2026-09-02T09:00:00Z",
+    "merged_at": "2026-09-02T09:00:00Z",
+    "merge_commit_sha": "7cacf3e1218c50169b95fa4dc0eef008cdcf03fa",
+    "draft": false,
+    "head": {
+      "ref": "feature-37",
+      "sha": "bf15ff3b016c9bbe649d9f244de67e4dc8f5b40e"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "13a8e89028130341d7f5a89c372b213a37e4214d"
+    },
+    "author_association": "MEMBER"
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/pulls/35",
+    "id": 2100000035,
+    "node_id": "PR_kwDOKbR0A8435",
+    "html_url": "https://github.com/acme/rocket/pull/35",
+    "number": 35,
+    "state": "closed",
+    "locked": false,
+    "title": "Initial telemetry logger",
+    "user": {
+      "login": "bob",
+      "id": 1002,
+      "node_id": "MDQ6VXNlcj1002",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1002?v=4",
+      "url": "https://api.github.com/users/bob",
+      "html_url": "https://github.com/bob",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": null,
+    "labels": [],
+    "created_at": "2026-08-01T12:00:00Z",
+    "updated_at": "2026-08-15T00:00:00Z",
+    "closed_at": "2026-08-10T12:00:00Z",
+    "merged_at": "2026-08-10T12:00:00Z",
+    "merge_commit_sha": "40da26037c305c7ca1c32c6a6774aa03525ec2ed",
+    "draft": false,
+    "head": {
+      "ref": "feature-35",
+      "sha": "600cbffeb791d21b99e043eb90b909ff6f3ecdb7"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "700353c4a135d297144d402f33182c507b7a053e"
+    },
+    "author_association": "MEMBER"
+  }
+]

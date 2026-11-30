@@ -82,6 +82,29 @@ def test_cache_path_expands_home_directory(monkeypatch: pytest.MonkeyPatch, tmp_
     assert settings.cache_path == tmp_path / ".cache" / "repopulse" / "cache.sqlite3"
 
 
+def test_client_settings_defaults() -> None:
+    settings = Settings()
+
+    assert settings.cache_ttl_seconds == 3600
+    assert settings.default_since_days == 90
+    assert settings.max_concurrency == 8
+    assert settings.github_api_url == "https://api.github.com"
+
+
+def test_client_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REPOPULSE_CACHE_TTL_SECONDS", "60")
+    monkeypatch.setenv("REPOPULSE_DEFAULT_SINCE_DAYS", "30")
+    monkeypatch.setenv("REPOPULSE_MAX_CONCURRENCY", "2")
+    monkeypatch.setenv("REPOPULSE_GITHUB_API_URL", "https://ghe.example.com/api/v3")
+
+    settings = Settings()
+
+    assert settings.cache_ttl_seconds == 60
+    assert settings.default_since_days == 30
+    assert settings.max_concurrency == 2
+    assert settings.github_api_url == "https://ghe.example.com/api/v3"
+
+
 def test_empty_values_in_dotenv_are_treated_as_unset(tmp_path: Path) -> None:
     (tmp_path / ".env").write_text("GITHUB_TOKEN=\nANTHROPIC_API_KEY=\n", encoding="utf-8")
 

@@ -1,0 +1,102 @@
+[
+  {
+    "url": "https://api.github.com/repos/acme/rocket/releases/190000004",
+    "html_url": "https://github.com/acme/rocket/releases/untagged-7be46e1f533e0016a898",
+    "id": 190000004,
+    "node_id": "RE_kwDOKbR0A84190000004",
+    "tag_name": "v1.3.0",
+    "target_commitish": "main",
+    "name": "v1.3.0 - Liftoff",
+    "draft": true,
+    "prerelease": false,
+    "created_at": "2026-11-28T12:00:00Z",
+    "published_at": null,
+    "author": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "MDQ6VXNlcj1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "assets": [],
+    "body": "Release notes for v1.3.0."
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/releases/190000003",
+    "html_url": "https://github.com/acme/rocket/releases/tag/v1.3.0-rc.1",
+    "id": 190000003,
+    "node_id": "RE_kwDOKbR0A84190000003",
+    "tag_name": "v1.3.0-rc.1",
+    "target_commitish": "main",
+    "name": "v1.3.0 Release Candidate 1",
+    "draft": false,
+    "prerelease": true,
+    "created_at": "2026-11-15T09:00:00Z",
+    "published_at": "2026-11-15T09:05:00Z",
+    "author": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "MDQ6VXNlcj1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "assets": [],
+    "body": "Release notes for v1.3.0-rc.1."
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/releases/190000002",
+    "html_url": "https://github.com/acme/rocket/releases/tag/v1.2.0",
+    "id": 190000002,
+    "node_id": "RE_kwDOKbR0A84190000002",
+    "tag_name": "v1.2.0",
+    "target_commitish": "main",
+    "name": "",
+    "draft": false,
+    "prerelease": false,
+    "created_at": "2026-10-01T11:58:00Z",
+    "published_at": "2026-10-01T12:00:00Z",
+    "author": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "MDQ6VXNlcj1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "assets": [],
+    "body": "Release notes for v1.2.0."
+  },
+  {
+    "url": "https://api.github.com/repos/acme/rocket/releases/190000001",
+    "html_url": "https://github.com/acme/rocket/releases/tag/v1.1.0",
+    "id": 190000001,
+    "node_id": "RE_kwDOKbR0A84190000001",
+    "tag_name": "v1.1.0",
+    "target_commitish": "main",
+    "name": "v1.1.0",
+    "draft": false,
+    "prerelease": false,
+    "created_at": "2026-08-20T08:00:00Z",
+    "published_at": "2026-08-20T08:10:00Z",
+    "author": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "MDQ6VXNlcj1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "assets": [],
+    "body": "Release notes for v1.1.0."
+  }
+]
