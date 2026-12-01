@@ -15,6 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from repopulse.ai.models import AISummary
 from repopulse.metrics import HealthScore, HealthWeights, RepoMetrics, compute_metrics, health_score
 from repopulse.models import Repo, RepoSnapshot, UtcDatetime
 
@@ -69,6 +70,8 @@ class AnalysisReport(_Frozen):
     metrics: RepoMetrics
     health: HealthScore
     meta: RunMeta
+    ai_summary: AISummary | None = None
+    """AI-written assessment; ``None`` when AI is disabled, skipped or failed."""
 
 
 class ComparisonReport(_Frozen):

@@ -9,7 +9,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 03 | Metrik motoru | ✅ Tamamlandı | 2026-12-01 | 9 metrik + 0–100 sağlık skoru; 390 test, metrics/ %100; fastapi 84 B, flask 50 D |
 | 04 | CLI deneyimi | ✅ Tamamlandı | 2026-12-01 | analyze/compare/cache, table+json, SVG ekran görüntüleri; 521 test, 7 snapshot |
 | 05 | Etkileşimli HTML rapor | ✅ Tamamlandı | 2026-12-01 | Tek dosyalık offline HTML (plotly-basic, ~1.2 MB), 4 grafik, tema düğmesi, mobil; 636 test, 8 snapshot; örnek rapor fastapi 84 B |
-| 06 | AI destekli özet | ⏳ Bekliyor | | |
+| 06 | AI destekli özet | ✅ Tamamlandı | 2026-12-01 | Opsiyonel Claude özeti (terminal paneli, HTML kartı, JSON `ai_summary`), `--no-ai`; 713 test, `ai/` %100; gerçek API denemesi sonraya |
 | 07 | FastAPI servisi | ⏳ Bekliyor | | |
 | 08 | Docker ve canlı demo | ⏳ Bekliyor | | |
 | 09 | Testler, README ve PyPI yayını | ⏳ Bekliyor | | |
@@ -38,6 +38,11 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-01 — Terminal ve HTML raporu satır metinlerini tek kaynaktan alır: `report/rows.py`. `import repopulse.report` jinja2 yüklemez.
 - 2026-12-01 — Örnek rapor `docs/example-report.html` gerçek CLI verisinden: bulut oturumu fastapi'nin API'sine erişemediği için JSON kullanıcının Mac'inde geçici bir klonda (commit 4024004) üretildi, sha256 doğrulanıp HTML burada render edildi. GitHub Pages `docs/` (açılış `docs/index.html`) Adım 09'da repo public olunca açılacak.
 - 2026-12-01 — Kullanıcının Mac'inde ayrıca yapılmış (commit'lenmemiş) bir Adım 05 uygulaması karşılaştırıldı; bulut sürümü esas alındı, Mac sürümündeki iyi fikirler (tema düğmesi, `--open`, `-o -`, dosya boyutu, medyan/p90 işaretleri, bus factor vurgusu, aria, Pages açılış sayfası, `.gitattributes`) buraya taşındı.
+- 2026-12-01 — Adım 06: AI özeti `ANTHROPIC_API_KEY` varsa `analyze` sırasında otomatik (kullanıcı kararı), `--no-ai` ile kapanır; `compare` özet yazmaz. Özet `AnalysisReport.ai_summary`'de (opsiyonel alan, `schema_version` 1 kaldı); terminal, HTML, JSON ve ileride API aynı kaynaktan.
+- 2026-12-01 — Varsayılan AI modeli `claude-sonnet-5-5` yerine `claude-opus-5-5` (claude-api skill varsayılanı; `REPOPULSE_AI_MODEL` ile değişir). `effort` medium, thinking parametresi gönderilmez (Opus 5.5'te kapatılamaz), structured outputs (`output_config.format` + `transform_schema`), sunucu tarafı refusal fallback (`fallbacks="default"`). `parse` yerine `create`: önce `stop_reason`, sonra doğrulama.
+- 2026-12-01 — AI hataları analizi durdurmaz: tek tip `AISummaryError`, mesajlar yalnız hata tipinden (sunucu metni / anahtar yok), stderr'e "AI summary skipped: …". SDK `max_retries=1`, timeout 120 sn. Model metnindeki kontrol karakterleri temizlenir; prompt repo açıklamasını veri sayar.
+- 2026-12-01 — Prompt `ai/prompts.py`'de, `PROMPT_VERSION` + system ve user prompt snapshot testleri; prompt değişirse versiyon artırılır. Modele ham veri değil metrikler gider (login, commit, distributions yok). `anthropic` SDK lazy import (CLI açılışı ~1 sn hızlı kalsın).
+- 2026-12-01 — Gerçek API ile uçtan uca deneme kullanıcı isteğiyle ertelendi; testler sahte istemci + gerçek SDK tipleriyle. Anahtar tanımlanınca kod değişmeden çalışır.
 
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->
@@ -47,3 +52,4 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-01 — Adım 04 kararları: tek rapor modeli `AnalysisReport` (JSON şeması docs/schema, schema_version 1) tüm çıktıların kaynağı; `--since 90d|12w|YYYY-MM-DD` (`--since-days` kaldırıldı, üst sınır 36500d); `--format html` ve `--no-ai` Adım 05/06'ya ertelendi; ağırlıklar `REPOPULSE_HEALTH_WEIGHTS__*`; ekran görüntüleri Rich SVG export ile.
 2026-12-01 — Adım 04 tamamlandı: Rich rapor (başlık, skor göstergesi, bileşen ve metrik tabloları, sparkline, transient ilerleme), compare, cache komutları, JSON + snapshot testleri, README güncellendi. Kod incelemesindeki iki önemli bulgu (büyük --since taşması, geçersiz ayarda traceback) düzeltildi. Sıradaki: Adım 05 — Etkileşimli HTML rapor.
 2026-12-01 — Adım 05 tamamlandı: tek dosyalık etkileşimli HTML rapor (`--format html`, `--open`, `-o -`), dağılım metriği, `report/rows.py` ortak satır kaynağı, tema düğmesi, erişilebilirlik; fastapi örnek raporu ve Pages açılış sayfası. Üç kod incelemesi turu ONAY; bulgular düzeltildi. Sıradaki: Adım 06 — AI destekli özet.
+2026-12-01 — Adım 06 tamamlandı: `ai/` (prompt, summarizer, modeller), `--no-ai`, terminal paneli ve HTML kartı, mock'lu testler (ai/ ve service %100), README. Kod incelemesi ONAY; bulgular (retry docstring, prompt injection cümlesi, kontrol karakterleri) düzeltildi. Sıradaki: Adım 07 — FastAPI servisi.

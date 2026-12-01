@@ -1,5 +1,54 @@
 {
   "$defs": {
+    "AISummary": {
+      "additionalProperties": false,
+      "description": "An AI-written health summary plus how it was produced.",
+      "properties": {
+        "overview": {
+          "title": "Overview",
+          "type": "string"
+        },
+        "strengths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Strengths",
+          "type": "array"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "recommendations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Recommendations",
+          "type": "array"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "overview",
+        "strengths",
+        "risks",
+        "recommendations",
+        "model",
+        "prompt_version"
+      ],
+      "title": "AISummary",
+      "type": "object"
+    },
     "ActiveContributors": {
       "additionalProperties": false,
       "description": "Distinct non-bot commit authors in the window.",
@@ -899,6 +948,17 @@
     },
     "meta": {
       "$ref": "#/$defs/RunMeta"
+    },
+    "ai_summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AISummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

@@ -95,6 +95,17 @@ header .meta { margin-top: 4px; font-size: 0.85rem; }
 .empty { display: flex; align-items: center; justify-content: center; min-height: 160px;
   margin-top: 8px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted);
   text-align: center; padding: 12px; }
+#ai-summary .overview { margin-top: 10px; overflow-wrap: anywhere; }
+.ai-lists { display: grid; gap: 12px 24px; margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.ai-lists h3 { font-size: 0.95rem; }
+.ai-strengths h3 { color: var(--grade-good); }
+.ai-risks h3 { color: var(--warn); }
+.ai-recommendations h3 { color: var(--c-commits); }
+.ai-lists ul { margin: 4px 0 0; padding-left: 1.2em; }
+.ai-lists li { overflow-wrap: anywhere; }
+.ai-lists li + li { margin-top: 4px; }
+#ai-summary .generated { margin-top: 12px; }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
 th[scope="rowgroup"] { padding-top: 14px; color: var(--c-commits); font-size: 0.95rem; }

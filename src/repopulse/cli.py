@@ -5,6 +5,7 @@ import io
 import re
 import webbrowser
 from collections.abc import Callable, Coroutine
+from contextlib import ExitStack
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -334,6 +335,13 @@ def analyze(
         bool,
         typer.Option("--open", help="Open the HTML report in the default browser."),
     ] = False,
+    no_ai: Annotated[
+        bool,
+        typer.Option(
+            "--no-ai",
+            help="Skip the AI summary (written only when ANTHROPIC_API_KEY is set).",
+        ),
+    ] = False,
 ) -> None:
     """Analyze a GitHub repository and report its health metrics."""
     if open_browser and fmt is not OutputFormat.HTML:
@@ -350,7 +358,10 @@ def analyze(
             f"{2 * sample_size} extra requests and will likely hit the rate limit."
         )
 
-    def run(on_progress: ProgressCallback | None = None) -> AnalysisReport:
+    def run(
+        on_progress: ProgressCallback | None = None,
+        on_ai_start: Callable[[], None] | None = None,
+    ) -> AnalysisReport:
         return _run(
             analyze_repository(
                 owner,
@@ -360,14 +371,24 @@ def analyze(
                 response_sample_size=sample_size,
                 on_rate_limit_wait=_on_rate_limit_wait,
                 on_progress=on_progress,
+                no_ai=no_ai,
+                on_ai_start=on_ai_start,
+                on_ai_error=lambda reason: _warn(f"AI summary skipped: {reason}"),
                 **window,
             ),
             settings,
         )
 
     if fmt is not OutputFormat.JSON and err_console.is_terminal:
-        with FetchProgress(err_console, repo) as progress:
-            report = run(progress.callback)
+        with ExitStack() as live:
+            progress = live.enter_context(FetchProgress(err_console, repo))
+
+            def show_ai_status() -> None:
+                # Rich shows one live display at a time: swap the fetch progress for a spinner.
+                live.close()
+                live.enter_context(err_console.status("Writing AI summary..."))
+
+            report = run(progress.callback, show_ai_status)
     else:
         report = run()
     if report.meta.sampling_disabled_reason is not None:

@@ -25,3 +25,5 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - API (Adım 07) Rich yüklemesin: `report.models`'ı doğrudan import et
 - `compare` için HTML rapor (`compare --format html`: iki repoyu yan yana gösteren tek dosyalık rapor)
 - Açık issue yaşı grafiğine pencereden önce açılıp hâlâ açık issue'ları da dahil etme (`state=open` ayrı sorgu; şu an yaşlar pencere uzunluğuyla sınırlı)
+- AI özeti gerçek API ile uçtan uca deneme; örnek rapor ve README ekran görüntüleri özetli yeniden üretilsin
+- Fallback'te özeti yazan modeli `usage.iterations` (`fallback_message`) ile kesinleştirme
