@@ -14,6 +14,7 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 
 ### Grup B (tek görev)
 - [ ] **T3** · `docs-writer` — Final README: terminal GIF'i (asciinema/vhs), HTML rapor ekran görüntüsü, metrik tanımları tablosu, kurulum (`pipx install repopulse`), CLI ve API örnekleri, mimari diyagram. CHANGELOG `v1.0.0`.
+- [ ] GitHub Pages'i aç (Settings → Pages → main /docs; açılış sayfası `docs/index.html`) ve README'ye canlı örnek rapor linkini ekle (`https://efenlbnt.github.io/repopulse/example-report.html`).
 
 ### Kapanış
 - [ ] **T4** · `code-reviewer` — Adımın diff'ini incele; kritik bulgular ilgili ajana düzelttirilir.
