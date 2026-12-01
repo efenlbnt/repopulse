@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Measure the pulse of any GitHub repository: activity metrics and a 0–100 health score in your terminal or as a single-file HTML report.">
+<link rel="icon" href="data:,">
+<title>RepoPulse</title>
+<style>
+:root {
+  --bg: #f6f8fa; --card: #ffffff; --fg: #1f2328; --muted: #59636e;
+  --border: #d1d9e0; --track: #eef1f4;
+  --accent: #0969da; --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #9198a1;
+    --border: #30363d; --track: #21262d;
+    --accent: #4493f8; --on-accent: #0d1117;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; padding: 48px 16px 24px; }
+a { color: var(--accent); }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 24px;
+}
+h1 { font-size: 2rem; line-height: 1.25; margin: 0; }
+.lead { margin: 10px 0 0; font-size: 1.05rem; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; }
+.button {
+  display: inline-block; padding: 10px 16px; border-radius: 8px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none;
+}
+.button:hover, .button:focus-visible { text-decoration: underline; }
+pre {
+  margin: 0; padding: 10px 12px; background: var(--track); border-radius: 8px;
+  font: 0.9rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.nowrap { white-space: nowrap; }
+footer { margin-top: 16px; padding: 0 4px; font-size: 0.85rem; color: var(--muted); }
+footer p { margin: 8px 0 0; }
+@media (max-width: 480px) {
+  main { padding: 24px 10px; }
+  .card { padding: 16px; }
+  h1 { font-size: 1.6rem; }
+}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+  <h1>RepoPulse</h1>
+  <p class="lead">Measure the pulse of any GitHub repository: activity metrics and a <span class="nowrap">0–100</span> health score in your terminal or as a single-file HTML report.</p>
+  <div class="links">
+    <a class="button" href="example-report.html">View example report (fastapi/fastapi)</a>
+    <a href="schema/analysis-report.schema.json">JSON report schema</a>
+    <a href="https://github.com/efenlbnt/repopulse">Source on GitHub</a>
+  </div>
+</section>
+<footer>
+  <pre><code>repopulse analyze owner/repo <span class="nowrap">--format html</span></code></pre>
+  <p>MIT License</p>
+</footer>
+</main>
+</body>
+</html>

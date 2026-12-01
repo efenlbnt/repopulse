@@ -8,7 +8,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 02 | GitHub API istemcisi ve önbellek | ✅ Tamamlandı | 2026-11-30 | 179 test, %99.5 kapsam; fastapi ilk 13.6 sn → önbellekten 0.13 sn |
 | 03 | Metrik motoru | ✅ Tamamlandı | 2026-12-01 | 9 metrik + 0–100 sağlık skoru; 390 test, metrics/ %100; fastapi 84 B, flask 50 D |
 | 04 | CLI deneyimi | ✅ Tamamlandı | 2026-12-01 | analyze/compare/cache, table+json, SVG ekran görüntüleri; 521 test, 7 snapshot |
-| 05 | Etkileşimli HTML rapor | ⏳ Bekliyor | | |
+| 05 | Etkileşimli HTML rapor | ✅ Tamamlandı | 2026-12-01 | Tek dosyalık offline HTML (plotly-basic, ~1.2 MB), 4 grafik, tema düğmesi, mobil; 636 test, 8 snapshot; örnek rapor fastapi 84 B |
 | 06 | AI destekli özet | ⏳ Bekliyor | | |
 | 07 | FastAPI servisi | ⏳ Bekliyor | | |
 | 08 | Docker ve canlı demo | ⏳ Bekliyor | | |
@@ -31,6 +31,13 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-01 — Metrik kuralları: pencere [since, until] kapalı aralık; bot'lar katkıcı ve PR/issue süre metriklerinden hariç, commit aktivitesinde dahil. Yanıtsız kapanan PR/issue "bekleyen" değil, `unanswered_closed` (skora girmez). Haftalık ortalama = toplam / (pencere süresi / 7 gün). "Yeni katkıcı" yaklaşımı: tüm zamanlar katkısı ≤ pencere içi commit sayısı.
 - 2026-12-01 — Sağlık skoru: 8 bileşen, parçalı-doğrusal eğriler, varsayılan ağırlıklar activity 20, bus factor 15, merge süresi 15, ilk yanıt 15, katkıcı 10, review bekleme 10, sürüm 10, issue kapanma 5. Ölçülemeyen bileşen ağırlığı yeniden dağıtılır; review/yanıt bileşenlerinde bekleyenler cezalandırılır (puan × n/(n+bekleyen)). GitHub Releases kullanmayan projeler sürüm bileşeninden 0 alır (bilinçli).
 - 2026-12-01 — "Pencereden önce açılıp hâlâ açık PR" metriği bu adımda yok (BACKLOG).
+- 2026-12-01 — Adım 05: HTML rapor plotly.js'in `plotly-basic` paketini vendor ederek gömer (`report/vendor/`, MIT lisansı wheel metadata'sında); Python'da plotly bağımlılığı yok, rapor ~1.2 MB ve tamamen offline. Grafikler önceden kovalanmış bar.
+- 2026-12-01 — Grafik verisi rapora eklendi: `metrics.distributions` (PR merge histogramı `<1h…30d+`, açık issue yaşı `<1d…90d+`, ilk 10 yazar + others). Kovalar `[lower, upper)`. Zorunlu alan eklendiği halde `schema_version` 1 kaldı (henüz yayın yok).
+- 2026-12-01 — `issue_ratio` (ve açık issue yaşı) artık bot yazarlı issue'ları hariç tutar; tüm issue metrikleri aynı kuralı izler. Açık issue yaşları pencere uzunluğuyla sınırlı (pencere öncesi açık issue'lar BACKLOG).
+- 2026-12-01 — `analyze --format html` `-o` yoksa `./OWNER-REPO-report.html`'e yazar; `-o -` her formatta stdout; `--open` tarayıcıda açar (yalnız html, stdout ile değil). `compare` yalnız table/json (`CompareFormat`).
+- 2026-12-01 — Terminal ve HTML raporu satır metinlerini tek kaynaktan alır: `report/rows.py`. `import repopulse.report` jinja2 yüklemez.
+- 2026-12-01 — Örnek rapor `docs/example-report.html` gerçek CLI verisinden: bulut oturumu fastapi'nin API'sine erişemediği için JSON kullanıcının Mac'inde geçici bir klonda (commit 4024004) üretildi, sha256 doğrulanıp HTML burada render edildi. GitHub Pages `docs/` (açılış `docs/index.html`) Adım 09'da repo public olunca açılacak.
+- 2026-12-01 — Kullanıcının Mac'inde ayrıca yapılmış (commit'lenmemiş) bir Adım 05 uygulaması karşılaştırıldı; bulut sürümü esas alındı, Mac sürümündeki iyi fikirler (tema düğmesi, `--open`, `-o -`, dosya boyutu, medyan/p90 işaretleri, bus factor vurgusu, aria, Pages açılış sayfası, `.gitattributes`) buraya taşındı.
 
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->
@@ -39,3 +46,4 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-01 — Adım 03 tamamlandı: `metrics/` saf metrik motoru (9 metrik, docstring'lerde tanım+formül) ve 0–100 sağlık skoru; review/yorum örneklemi istemciye eklendi. Gerçek veriyle yapılan kontrolde bot PR'ları ve yanıtsız kapananlarla ilgili tanım hatası bulunup düzeltildi; kod incelemesi ONAY. Sıradaki: Adım 04 — CLI deneyimi (Rich tablolar, skorun gösterimi, ağırlık ayarları).
 - 2026-12-01 — Adım 04 kararları: tek rapor modeli `AnalysisReport` (JSON şeması docs/schema, schema_version 1) tüm çıktıların kaynağı; `--since 90d|12w|YYYY-MM-DD` (`--since-days` kaldırıldı, üst sınır 36500d); `--format html` ve `--no-ai` Adım 05/06'ya ertelendi; ağırlıklar `REPOPULSE_HEALTH_WEIGHTS__*`; ekran görüntüleri Rich SVG export ile.
 2026-12-01 — Adım 04 tamamlandı: Rich rapor (başlık, skor göstergesi, bileşen ve metrik tabloları, sparkline, transient ilerleme), compare, cache komutları, JSON + snapshot testleri, README güncellendi. Kod incelemesindeki iki önemli bulgu (büyük --since taşması, geçersiz ayarda traceback) düzeltildi. Sıradaki: Adım 05 — Etkileşimli HTML rapor.
+2026-12-01 — Adım 05 tamamlandı: tek dosyalık etkileşimli HTML rapor (`--format html`, `--open`, `-o -`), dağılım metriği, `report/rows.py` ortak satır kaynağı, tema düğmesi, erişilebilirlik; fastapi örnek raporu ve Pages açılış sayfası. Üç kod incelemesi turu ONAY; bulgular düzeltildi. Sıradaki: Adım 06 — AI destekli özet.
