@@ -37,6 +37,7 @@ from repopulse.models import (
     RepoSnapshot,
     User,
 )
+from repopulse.progress import ProgressCallback, ProgressEvent, Stage
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,23 @@ def _unexpected_response(path: str) -> Iterator[None]:
     except (KeyError, TypeError, ValueError) as exc:  # ValidationError is a ValueError
         msg = f"Unexpected response from GitHub for {path}: {_describe(exc)}"
         raise GitHubError(msg) from exc
+
+
+def _progress(
+    callback: ProgressCallback | None,
+    stage: Stage,
+    count: int,
+    *,
+    done: bool = False,
+    total: int | None = None,
+) -> None:
+    """Send one progress event; a failing callback is logged and never breaks the fetch."""
+    if callback is None:
+        return
+    try:
+        callback(ProgressEvent(stage=stage, count=count, done=done, total=total))
+    except Exception:
+        logger.debug("Progress callback failed for stage %r", stage, exc_info=True)
 
 
 def _check_sample_size(sample_size: int) -> int:
@@ -427,10 +445,18 @@ class GitHubClient:
         with _unexpected_response(path):
             return Repo.from_api(page.data)
 
-    async def list_commits(self, owner: str, repo: str, since: datetime) -> list[Commit]:
+    async def list_commits(
+        self,
+        owner: str,
+        repo: str,
+        since: datetime,
+        *,
+        on_progress: ProgressCallback | None = None,
+    ) -> list[Commit]:
         """Commits on the default branch since ``since`` (``GET .../commits?since=``).
 
-        An empty repository (HTTP 409) yields an empty list.
+        An empty repository (HTTP 409) yields an empty list. ``on_progress`` receives
+        ``commits`` events (see :mod:`repopulse.progress`).
         """
         commits: list[Commit] = []
         path = f"/repos/{owner}/{repo}/commits"
@@ -440,13 +466,23 @@ class GitHubClient:
                 async for items in pages:
                     with _unexpected_response(path):
                         commits.extend(Commit.from_api(item) for item in items)
+                    _progress(on_progress, "commits", len(commits))
         except GitHubError as exc:
             if exc.status_code == 409:  # "Git Repository is empty."
+                _progress(on_progress, "commits", 0, done=True)
                 return []
             raise
+        _progress(on_progress, "commits", len(commits), done=True)
         return commits
 
-    async def list_pull_requests(self, owner: str, repo: str, since: datetime) -> list[PullRequest]:
+    async def list_pull_requests(
+        self,
+        owner: str,
+        repo: str,
+        since: datetime,
+        *,
+        on_progress: ProgressCallback | None = None,
+    ) -> list[PullRequest]:
         """Pull requests relevant to the window starting at ``since``.
 
         The pulls endpoint has no ``since`` parameter, so PRs are listed by
@@ -457,6 +493,7 @@ class GitHubClient:
         ``created_at``, ``closed_at`` or ``merged_at`` >= ``since``. This drops PRs that
         were merely commented on/labelled recently, which do not affect window metrics.
         Consequence: a PR opened before ``since`` that is still open is not returned.
+        ``on_progress`` receives ``pull_requests`` events (count = PRs kept so far).
         """
         result: list[PullRequest] = []
         path = f"/repos/{owner}/{repo}/pulls"
@@ -477,15 +514,25 @@ class GitHubClient:
                     events = (pr.created_at, pr.closed_at, pr.merged_at)
                     if any(ts is not None and ts >= since for ts in events):
                         result.append(pr)
+                _progress(on_progress, "pull_requests", len(result))
                 if reached_end:
                     break
+        _progress(on_progress, "pull_requests", len(result), done=True)
         return result
 
-    async def list_issues(self, owner: str, repo: str, since: datetime) -> list[Issue]:
+    async def list_issues(
+        self,
+        owner: str,
+        repo: str,
+        since: datetime,
+        *,
+        on_progress: ProgressCallback | None = None,
+    ) -> list[Issue]:
         """Issues (pull requests excluded) relevant to the window starting at ``since``.
 
         Uses ``GET .../issues?state=all&since=`` (GitHub filters on ``updated_at``), then
-        keeps issues created or closed at/after ``since``.
+        keeps issues created or closed at/after ``since``. ``on_progress`` receives
+        ``issues`` events (count = issues kept so far).
         """
         result: list[Issue] = []
         path = f"/repos/{owner}/{repo}/issues"
@@ -503,14 +550,18 @@ class GitHubClient:
                         issue.closed_at is not None and issue.closed_at >= since
                     ):
                         result.append(issue)
+                _progress(on_progress, "issues", len(result))
+        _progress(on_progress, "issues", len(result), done=True)
         return result
 
-    async def list_contributors(self, owner: str, repo: str) -> list[Contributor]:
+    async def list_contributors(
+        self, owner: str, repo: str, *, on_progress: ProgressCallback | None = None
+    ) -> list[Contributor]:
         """All-time contributors (``GET .../contributors``, no ``anon``), capped at 500.
 
         For very large repositories GitHub refuses this list with HTTP 403 ("too large to
         list contributors"); that case returns an empty list with a warning instead of
-        failing the whole analysis.
+        failing the whole analysis. ``on_progress`` receives ``contributors`` events.
         """
         result: list[Contributor] = []
         path = f"/repos/{owner}/{repo}/contributors"
@@ -520,21 +571,33 @@ class GitHubClient:
                 async for items in pages:
                     with _unexpected_response(path):
                         result.extend(Contributor.from_api(item) for item in items)
+                    _progress(on_progress, "contributors", min(len(result), MAX_CONTRIBUTORS))
                     if len(result) >= MAX_CONTRIBUTORS:
                         break
         except GitHubError as exc:
             if exc.status_code != 403 or isinstance(exc, RateLimited):
                 raise
             logger.warning("Contributor list unavailable for %s/%s: %s", owner, repo, exc)
+            _progress(on_progress, "contributors", 0, done=True)
             return []
-        return result[:MAX_CONTRIBUTORS]
+        result = result[:MAX_CONTRIBUTORS]
+        _progress(on_progress, "contributors", len(result), done=True)
+        return result
 
-    async def list_releases(self, owner: str, repo: str, since: datetime) -> list[Release]:
+    async def list_releases(
+        self,
+        owner: str,
+        repo: str,
+        since: datetime,
+        *,
+        on_progress: ProgressCallback | None = None,
+    ) -> list[Release]:
         """Published releases with ``published_at >= since``.
 
         Drafts (``published_at`` is ``None``; only visible with push access) are excluded.
         The endpoint returns newest first, so no further page is requested after a page
-        containing a release published before ``since``.
+        containing a release published before ``since``. ``on_progress`` receives
+        ``releases`` events (count = releases kept so far).
         """
         result: list[Release] = []
         path = f"/repos/{owner}/{repo}/releases"
@@ -551,8 +614,10 @@ class GitHubClient:
                         result.append(release)
                     else:
                         reached_end = True
+                _progress(on_progress, "releases", len(result))
                 if reached_end:
                     break
+        _progress(on_progress, "releases", len(result), done=True)
         return result
 
     async def _first_response_at(
@@ -591,6 +656,7 @@ class GitHubClient:
         *,
         since: datetime,
         sample_size: int,
+        on_progress: ProgressCallback | None = None,
     ) -> tuple[PullRequestResponse, ...]:
         """First-review times for the ``sample_size`` most recently created eligible PRs.
 
@@ -602,10 +668,19 @@ class GitHubClient:
         client semaphore). A review counts if its author is neither the PR author nor a bot
         and it has been submitted (pending reviews are ignored). A PR that returns 404
         (e.g. deleted) is left out of the result; other errors propagate.
-        Result order: newest PR first.
+        Result order: newest PR first. ``on_progress`` receives ``reviews`` events
+        (``total`` = sample size, one step per finished PR).
         """
+        processed = 0
 
         async def one(pr: PullRequest) -> PullRequestResponse | None:
+            nonlocal processed
+            result = await fetch(pr)
+            processed += 1
+            _progress(on_progress, "reviews", processed, total=len(sample))
+            return result
+
+        async def fetch(pr: PullRequest) -> PullRequestResponse | None:
             path = f"/repos/{owner}/{repo}/pulls/{pr.number}/reviews"
             author = pr.author.login if pr.author else None
             try:
@@ -620,6 +695,7 @@ class GitHubClient:
         )
         sample = most_recent(eligible, _check_sample_size(sample_size))
         results = await asyncio.gather(*(one(pr) for pr in sample))
+        _progress(on_progress, "reviews", len(sample), done=True, total=len(sample))
         return tuple(r for r in results if r is not None)
 
     async def fetch_issue_responses(
@@ -630,6 +706,7 @@ class GitHubClient:
         *,
         since: datetime,
         sample_size: int,
+        on_progress: ProgressCallback | None = None,
     ) -> tuple[IssueResponse, ...]:
         """First-response times for the ``sample_size`` most recently created eligible issues.
 
@@ -641,9 +718,19 @@ class GitHubClient:
         whose ``comments`` count is 0 gets ``None`` without a request). A comment counts if
         its author is neither the issue author nor a bot. Issues returning 404 are left out
         of the result; other errors propagate. Result order: newest issue first.
+        ``on_progress`` receives ``comments`` events (``total`` = sample size, one step per
+        finished issue).
         """
+        processed = 0
 
         async def one(issue: Issue) -> IssueResponse | None:
+            nonlocal processed
+            result = await fetch(issue)
+            processed += 1
+            _progress(on_progress, "comments", processed, total=len(sample))
+            return result
+
+        async def fetch(issue: Issue) -> IssueResponse | None:
             if issue.comments == 0:
                 return IssueResponse(number=issue.number, first_response_at=None)
             path = f"/repos/{owner}/{repo}/issues/{issue.number}/comments"
@@ -658,6 +745,7 @@ class GitHubClient:
         eligible = (i for i in issues if not _is_bot(i.author) and i.created_at >= since)
         sample = most_recent(eligible, _check_sample_size(sample_size))
         results = await asyncio.gather(*(one(issue) for issue in sample))
+        _progress(on_progress, "comments", len(sample), done=True, total=len(sample))
         return tuple(r for r in results if r is not None)
 
     async def fetch_snapshot(
@@ -668,6 +756,7 @@ class GitHubClient:
         *,
         since_days: int = 90,
         response_sample_size: int = 100,
+        on_progress: ProgressCallback | None = None,
     ) -> RepoSnapshot:
         """Fetch everything needed for one analysis run.
 
@@ -679,6 +768,11 @@ class GitHubClient:
         :class:`RepoNotFound`; the collections are then fetched concurrently. Finally the
         review/first-response data for the ``response_sample_size`` most recent PRs and
         issues is fetched concurrently (``0`` disables it: no extra requests).
+
+        ``on_progress`` receives :class:`~repopulse.progress.ProgressEvent` updates for every
+        stage (each stage finishes with exactly one ``done=True`` event, see
+        :mod:`repopulse.progress`). Exceptions raised by the callback are logged at debug
+        level and ignored. A missing repository fails before any event is sent.
         """
         now = self._clock()
         if since is None:
@@ -692,19 +786,30 @@ class GitHubClient:
         _check_sample_size(response_sample_size)
 
         repo_info = await self.get_repo(owner, repo)
+        _progress(on_progress, "repo", 1, done=True, total=1)
         commits, pulls, issues, contributors, releases = await asyncio.gather(
-            self.list_commits(owner, repo, since),
-            self.list_pull_requests(owner, repo, since),
-            self.list_issues(owner, repo, since),
-            self.list_contributors(owner, repo),
-            self.list_releases(owner, repo, since),
+            self.list_commits(owner, repo, since, on_progress=on_progress),
+            self.list_pull_requests(owner, repo, since, on_progress=on_progress),
+            self.list_issues(owner, repo, since, on_progress=on_progress),
+            self.list_contributors(owner, repo, on_progress=on_progress),
+            self.list_releases(owner, repo, since, on_progress=on_progress),
         )
         pr_responses, issue_responses = await asyncio.gather(
             self.fetch_pr_responses(
-                owner, repo, pulls, since=since, sample_size=response_sample_size
+                owner,
+                repo,
+                pulls,
+                since=since,
+                sample_size=response_sample_size,
+                on_progress=on_progress,
             ),
             self.fetch_issue_responses(
-                owner, repo, issues, since=since, sample_size=response_sample_size
+                owner,
+                repo,
+                issues,
+                since=since,
+                sample_size=response_sample_size,
+                on_progress=on_progress,
             ),
         )
         return RepoSnapshot(

@@ -59,6 +59,7 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from repopulse.formatting import format_hours
 from repopulse.metrics.models import DurationStats, RepoMetrics, _Frozen
 
 Curve = tuple[tuple[float, float], ...]
@@ -163,7 +164,7 @@ def _duration(
     word = "waiting" if penalize_pending else "pending"
     if stats.median_hours is not None:
         waiting = f", {stats.pending} {word}" if stats.pending else ""
-        detail = f"median {stats.median_hours:.1f}h {verb} (n={stats.count}{waiting})"
+        detail = f"median {format_hours(stats.median_hours)} {verb} (n={stats.count}{waiting})"
         score = interpolate(stats.median_hours, curve)
         if penalize_pending:
             score *= stats.count / (stats.count + stats.pending)

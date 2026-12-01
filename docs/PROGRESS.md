@@ -7,7 +7,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 01 | Proje iskeleti ve CI | ✅ Tamamlandı | 2026-11-30 | 27 test, %100 kapsam; CI 3.12+3.13 yerelde yeşil |
 | 02 | GitHub API istemcisi ve önbellek | ✅ Tamamlandı | 2026-11-30 | 179 test, %99.5 kapsam; fastapi ilk 13.6 sn → önbellekten 0.13 sn |
 | 03 | Metrik motoru | ✅ Tamamlandı | 2026-12-01 | 9 metrik + 0–100 sağlık skoru; 390 test, metrics/ %100; fastapi 84 B, flask 50 D |
-| 04 | CLI deneyimi | ⏳ Bekliyor | | |
+| 04 | CLI deneyimi | ✅ Tamamlandı | 2026-12-01 | analyze/compare/cache, table+json, SVG ekran görüntüleri; 521 test, 7 snapshot |
 | 05 | Etkileşimli HTML rapor | ⏳ Bekliyor | | |
 | 06 | AI destekli özet | ⏳ Bekliyor | | |
 | 07 | FastAPI servisi | ⏳ Bekliyor | | |
@@ -37,3 +37,5 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-11-30 — Adım 01 tamamlandı: uv iskeleti, Typer CLI (`--help`, `--version`, `analyze` iskeleti), ayarlar, ruff/mypy/pre-commit, GitHub Actions CI, testler, README + MIT LICENSE. Kod incelemesindeki bulgular (boş anahtarın AI'ı açması, `owner/..` kabulü vb.) düzeltildi. Sıradaki: Adım 02 — GitHub API istemcisi ve önbellek (paylaşılan `models.py` de burada).
 2026-11-30 — Adım 02 tamamlandı: modeller, async GitHubClient (sayfalama, rate limit, semafor, hata tipleri), SQLite+ETag önbellek, `analyze` minimal bağlandı. Kod incelemesi ONAY; önemli bulgular (önbellek hatalarında çökme, kimliğe bağlı olmayan önbellek anahtarı, dosya izinleri) düzeltildi. Sıradaki: Adım 03 — Metrik motoru.
 2026-12-01 — Adım 03 tamamlandı: `metrics/` saf metrik motoru (9 metrik, docstring'lerde tanım+formül) ve 0–100 sağlık skoru; review/yorum örneklemi istemciye eklendi. Gerçek veriyle yapılan kontrolde bot PR'ları ve yanıtsız kapananlarla ilgili tanım hatası bulunup düzeltildi; kod incelemesi ONAY. Sıradaki: Adım 04 — CLI deneyimi (Rich tablolar, skorun gösterimi, ağırlık ayarları).
+- 2026-12-01 — Adım 04 kararları: tek rapor modeli `AnalysisReport` (JSON şeması docs/schema, schema_version 1) tüm çıktıların kaynağı; `--since 90d|12w|YYYY-MM-DD` (`--since-days` kaldırıldı, üst sınır 36500d); `--format html` ve `--no-ai` Adım 05/06'ya ertelendi; ağırlıklar `REPOPULSE_HEALTH_WEIGHTS__*`; ekran görüntüleri Rich SVG export ile.
+2026-12-01 — Adım 04 tamamlandı: Rich rapor (başlık, skor göstergesi, bileşen ve metrik tabloları, sparkline, transient ilerleme), compare, cache komutları, JSON + snapshot testleri, README güncellendi. Kod incelemesindeki iki önemli bulgu (büyük --since taşması, geçersiz ayarda traceback) düzeltildi. Sıradaki: Adım 05 — Etkileşimli HTML rapor.

@@ -6,6 +6,8 @@ from pathlib import Path
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from repopulse.metrics import HealthWeights
+
 
 class Settings(BaseSettings):
     """Runtime configuration for RepoPulse.
@@ -17,6 +19,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         env_prefix="REPOPULSE_",
+        env_nested_delimiter="__",
         env_ignore_empty=True,
         extra="ignore",
         populate_by_name=True,
@@ -34,6 +37,8 @@ class Settings(BaseSettings):
     max_concurrency: int = Field(default=8, ge=1)
     response_sample_size: int = Field(default=100, ge=0)
     github_api_url: str = "https://api.github.com"
+    health_weights: HealthWeights = HealthWeights()
+    """Override single weights with e.g. ``REPOPULSE_HEALTH_WEIGHTS__ACTIVITY=30``."""
 
     @field_validator("cache_path")
     @classmethod

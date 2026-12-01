@@ -1,0 +1,44 @@
+╭─ acme/rocket ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ A tiny launch-sequence toolkit for model rockets.                                                                    │
+│ ★ 1,287 stars · 94 forks · Python · MIT · branch main                                                                │
+│ Window 2026-09-01 → 2026-11-30 (90 days)                                                                             │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Health ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ 32/100  Grade F   ██████████░░░░░░░░░░░░░░░░░░░░                                                                     │
+│                                                                                                                      │
+│ Component                           Score   Weight   Detail                                                          │
+│ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
+│ Commit activity        █░░░░░░░░░       7       20   0.2 commits/week (3 over 12.9 weeks)                            │
+│ Bus factor             ██░░░░░░░░      20       15   bus factor 1 (2 human commits)                                  │
+│ Active contributors    ███░░░░░░░      29       10   2 active contributors                                           │
+│ PR merge time          ██████████      98       15   median 1.3d to merge (n=1, 1 pending)                           │
+│ PR review wait         ░░░░░░░░░░       0       10   no PR reviewed yet; 1 waiting                                   │
+│ Issue first response   ░░░░░░░░░░       0       15   no issue answered yet; 2 waiting                                │
+│ Issue close rate       ███████░░░      67        5   close rate 0.67 (2 closed / 3 opened)                           │
+│ Release cadence        ███████░░░      68       10   0.68 releases/month (2, latest v1.3.0-rc.1)                     │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Metrics ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Metric                           Value   Details                                                                     │
+│ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
+│ Activity                                                                                                             │
+│   Commits                            3   0.2/week over 12.9 weeks                                                    │
+│   Weekly trend          ▁▁▁▁▁▁▁▁▁▁███▁   Aug 31 → Nov 30 · peak 1/week                                               │
+│                                                                                                                      │
+│ People                                                                                                               │
+│   Active contributors                2   non-bot commit authors                                                      │
+│   Bus factor                         1   alice 50%                                                                   │
+│   New contributors                  0%   0 of 1 active are first-time                                                │
+│                                                                                                                      │
+│ Pull requests                                                                                                        │
+│   Time to merge                   1.3d   p90 1.3d · 1 merged · 1 open                                                │
+│   First review wait                  —   sample 2: 0 reviewed, 1 waiting, 1 closed without review                    │
+│                                                                                                                      │
+│ Issues                                                                                                               │
+│   Opened / closed                3 / 2   2 still open · close rate 67%                                               │
+│   First response                     —   sample 3: 0 answered, 2 waiting, 1 closed without reply                     │
+│                                                                                                                      │
+│ Releases                                                                                                             │
+│   Releases                           2   0.68/month · median 44.9d apart                                             │
+│   Latest                   v1.3.0-rc.1   published 2026-11-15                                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Fetched in 1.5s · cache on · API 4,870/5,000 left · generated 2026-11-30 00:00 UTC · repopulse 0.0.0

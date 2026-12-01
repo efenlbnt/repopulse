@@ -291,7 +291,7 @@ def test_from_compute_metrics_end_to_end() -> None:
         releases=(release("v1.2.0", dt(2024, 1, 15)),),
     )
     result = health_score(compute_metrics(snapshot))
-    assert component(result, "pr_merge_time").detail == "median 24.0h to merge (n=1)"
+    assert component(result, "pr_merge_time").detail == "median 1.0d to merge (n=1)"
     assert component(result, "issue_first_response").score == 100
     assert component(result, "issue_close_rate").detail == "close rate 1.00 (1 closed / 1 opened)"
     assert component(result, "release_cadence").detail.endswith("(1, latest v1.2.0)")
@@ -306,7 +306,7 @@ def test_from_compute_metrics_end_to_end() -> None:
 
 def test_duration_detail_mentions_pending() -> None:
     result = health_score(perfect(pr_merge_time=durations(31.5, count=247, pending=12)))
-    assert component(result, "pr_merge_time").detail == "median 31.5h to merge (n=247, 12 pending)"
+    assert component(result, "pr_merge_time").detail == "median 1.3d to merge (n=247, 12 pending)"
 
 
 def test_merge_time_is_not_penalised_for_pending() -> None:

@@ -1,0 +1,230 @@
+{
+  "data": {
+    "commits": 3,
+    "contributors": 5,
+    "issues": 4,
+    "merged_pull_requests": 1,
+    "pull_requests": 3,
+    "releases": 2,
+    "response_sample_size": 100
+  },
+  "health": {
+    "components": [
+      {
+        "detail": "0.2 commits/week (3 over 12.9 weeks)",
+        "key": "activity",
+        "label": "Commit activity",
+        "score": 7.0,
+        "weight": 20.0
+      },
+      {
+        "detail": "bus factor 1 (2 human commits)",
+        "key": "bus_factor",
+        "label": "Bus factor",
+        "score": 20.0,
+        "weight": 15.0
+      },
+      {
+        "detail": "2 active contributors",
+        "key": "contributors",
+        "label": "Active contributors",
+        "score": 28.88888888888889,
+        "weight": 10.0
+      },
+      {
+        "detail": "median 1.3d to merge (n=1, 1 pending)",
+        "key": "pr_merge_time",
+        "label": "PR merge time",
+        "score": 98.19444444444444,
+        "weight": 15.0
+      },
+      {
+        "detail": "no PR reviewed yet; 1 waiting",
+        "key": "pr_review_wait",
+        "label": "PR review wait",
+        "score": 0.0,
+        "weight": 10.0
+      },
+      {
+        "detail": "no issue answered yet; 2 waiting",
+        "key": "issue_first_response",
+        "label": "Issue first response",
+        "score": 0.0,
+        "weight": 15.0
+      },
+      {
+        "detail": "close rate 0.67 (2 closed / 3 opened)",
+        "key": "issue_close_rate",
+        "label": "Issue close rate",
+        "score": 66.66666666666666,
+        "weight": 5.0
+      },
+      {
+        "detail": "0.68 releases/month (2, latest v1.3.0-rc.1)",
+        "key": "release_cadence",
+        "label": "Release cadence",
+        "score": 67.63888888888889,
+        "weight": 10.0
+      }
+    ],
+    "coverage": 1.0,
+    "grade": "F",
+    "score": 32
+  },
+  "meta": {
+    "cache_enabled": true,
+    "elapsed_seconds": 1.5,
+    "generated_at": "2026-11-30T00:00:00Z",
+    "rate_limit_limit": 5000,
+    "rate_limit_remaining": 4870,
+    "sampling_disabled_reason": null,
+    "tool_version": "0.0.0"
+  },
+  "metrics": {
+    "active_contributors": {
+      "count": 2,
+      "logins": [
+        "alice",
+        "ci@rocket.internal"
+      ]
+    },
+    "bus_factor": {
+      "top_authors": [
+        {
+          "author": "alice",
+          "commits": 1,
+          "share": 0.5
+        }
+      ],
+      "total_commits": 2,
+      "value": 1
+    },
+    "commit_activity": {
+      "average_per_week": 0.23333333333333334,
+      "total": 3,
+      "weeks": [
+        {
+          "commits": 0,
+          "week_start": "2026-08-31"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-09-07"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-09-14"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-09-21"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-09-28"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-10-05"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-10-12"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-10-19"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-10-26"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-11-02"
+        },
+        {
+          "commits": 1,
+          "week_start": "2026-11-09"
+        },
+        {
+          "commits": 1,
+          "week_start": "2026-11-16"
+        },
+        {
+          "commits": 1,
+          "week_start": "2026-11-23"
+        },
+        {
+          "commits": 0,
+          "week_start": "2026-11-30"
+        }
+      ],
+      "window_weeks": 12.857142857142858
+    },
+    "issue_first_response": {
+      "count": 0,
+      "median_hours": null,
+      "p90_hours": null,
+      "pending": 2,
+      "sample_size": 3,
+      "unanswered_closed": 1
+    },
+    "issue_ratio": {
+      "close_rate": 0.6666666666666666,
+      "closed": 2,
+      "opened": 3,
+      "still_open": 2
+    },
+    "new_contributors": {
+      "active": 1,
+      "logins": [],
+      "new": 0,
+      "ratio": 0.0
+    },
+    "pr_merge_time": {
+      "count": 1,
+      "median_hours": 30.5,
+      "p90_hours": 30.5,
+      "pending": 1
+    },
+    "pr_review_wait": {
+      "count": 0,
+      "median_hours": null,
+      "p90_hours": null,
+      "pending": 1,
+      "sample_size": 2,
+      "unanswered_closed": 1
+    },
+    "release_cadence": {
+      "count": 2,
+      "latest_published_at": "2026-11-15T09:05:00Z",
+      "latest_tag": "v1.3.0-rc.1",
+      "median_days_between": 44.87847222222222,
+      "per_month": 0.6763888888888889
+    },
+    "repo": "acme/rocket",
+    "since": "2026-09-01T00:00:00Z",
+    "until": "2026-11-30T00:00:00Z",
+    "window_days": 90.0
+  },
+  "repo": {
+    "archived": false,
+    "created_at": "2024-03-14T09:26:53Z",
+    "default_branch": "main",
+    "description": "A tiny launch-sequence toolkit for model rockets.",
+    "forks_count": 94,
+    "full_name": "acme/rocket",
+    "language": "Python",
+    "license_spdx_id": "MIT",
+    "open_issues_count": 4,
+    "pushed_at": "2026-11-29T10:00:00Z",
+    "stargazers_count": 1287
+  },
+  "schema_version": 1,
+  "window": {
+    "days": 90.0,
+    "since": "2026-09-01T00:00:00Z",
+    "until": "2026-11-30T00:00:00Z"
+  }
+}

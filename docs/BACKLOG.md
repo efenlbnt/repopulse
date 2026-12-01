@@ -19,3 +19,7 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - `issue_ratio` ve `new_contributors` için bot filtresi; hesaba bağlı olmayan bot commit'lerini e-posta/isimden tanıma
 - Raporda `unanswered_closed` gösterimi (ör. "10 closed without review")
 - Release kullanmayan, sadece tag atan projeler için tag tabanlı sürüm sıklığı
+- `compare` için `--output` / `--sample-size`; aynı repo iki kez verilince uyarı
+- `ComparisonReport` için ayrı JSON şeması
+- CLI'ya enjekte edilebilir saat (`--since` "bugün" kontrolü testlerde fixed_clock ile uyumlu olsun)
+- API (Adım 07) Rich yüklemesin: `report.models`'ı doğrudan import et

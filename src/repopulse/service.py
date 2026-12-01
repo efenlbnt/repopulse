@@ -4,16 +4,21 @@ This layer wires settings, the response cache and the GitHub client together so 
 front ends stay thin and contain no async orchestration of their own.
 """
 
-from collections.abc import Callable
+import asyncio
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
+from repopulse import __version__
 from repopulse.cache import open_cache
 from repopulse.config import Settings
 from repopulse.github import GitHubClient, RateLimitStatus
 from repopulse.github.client import RateLimitWaitCallback
 from repopulse.models import RepoSnapshot
+from repopulse.progress import ProgressCallback
+from repopulse.report import AnalysisReport, build_report
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,22 +42,28 @@ async def fetch_repository(
     *,
     settings: Settings,
     use_cache: bool = True,
-    since_days: int,
+    since: datetime | None = None,
+    since_days: int | None = None,
     response_sample_size: int | None = None,
     on_rate_limit_wait: RateLimitWaitCallback | None = None,
+    on_progress: ProgressCallback | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> FetchResult:
-    """Fetch a :class:`RepoSnapshot` for ``owner/repo`` covering the last ``since_days`` days.
+    """Fetch a :class:`RepoSnapshot` for ``owner/repo``.
+
+    The window starts at ``since`` (timezone-aware) when given; otherwise ``since_days``
+    (default ``settings.default_since_days``) days before now, truncated to midnight UTC.
 
     Opens the response cache (a no-op cache when ``use_cache`` is false) and always closes
     it again. GitHub failures propagate as :class:`repopulse.github.GitHubError` subclasses.
     ``clock`` overrides the client's notion of "now" (for deterministic tests); when ``None``
-    the client's default UTC clock is used.
+    the client's default UTC clock is used. ``on_progress`` is forwarded to the client.
 
     ``response_sample_size`` defaults to ``settings.response_sample_size``. Without a GitHub
     token that default drops to ``0`` (the sample alone would exceed the 60 requests/hour
     unauthenticated limit); an explicitly passed value is always honoured.
     """
+    days = since_days if since_days is not None else settings.default_since_days
     sampling_disabled_reason: str | None = None
     sample_size = response_sample_size
     if sample_size is None:
@@ -67,7 +78,12 @@ async def fetch_repository(
             settings, cache=cache, on_rate_limit_wait=on_rate_limit_wait, **client_kwargs
         ) as client:
             snapshot = await client.fetch_snapshot(
-                owner, repo, since_days=since_days, response_sample_size=sample_size
+                owner,
+                repo,
+                since,
+                since_days=days,
+                response_sample_size=sample_size,
+                on_progress=on_progress,
             )
             return FetchResult(
                 snapshot=snapshot,
@@ -76,3 +92,86 @@ async def fetch_repository(
             )
     finally:
         cache.close()
+
+
+async def analyze_repository(
+    owner: str,
+    repo: str,
+    *,
+    settings: Settings,
+    use_cache: bool = True,
+    since: datetime | None = None,
+    since_days: int | None = None,
+    response_sample_size: int | None = None,
+    on_rate_limit_wait: RateLimitWaitCallback | None = None,
+    on_progress: ProgressCallback | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> AnalysisReport:
+    """Fetch ``owner/repo`` and build its :class:`AnalysisReport`.
+
+    Parameters are those of :func:`fetch_repository`. Health weights come from
+    ``settings.health_weights``; ``generated_at`` is ``clock()`` (or now, UTC) and
+    ``elapsed_seconds`` is the wall time of the fetch.
+    """
+    started = time.perf_counter()
+    result = await fetch_repository(
+        owner,
+        repo,
+        settings=settings,
+        use_cache=use_cache,
+        since=since,
+        since_days=since_days,
+        response_sample_size=response_sample_size,
+        on_rate_limit_wait=on_rate_limit_wait,
+        on_progress=on_progress,
+        clock=clock,
+    )
+    elapsed = time.perf_counter() - started
+    limit = result.rate_limit
+    return build_report(
+        result.snapshot,
+        tool_version=__version__,
+        generated_at=clock() if clock is not None else datetime.now(UTC),
+        cache_enabled=use_cache,
+        weights=settings.health_weights,
+        elapsed_seconds=elapsed,
+        sampling_disabled_reason=result.sampling_disabled_reason,
+        rate_limit_remaining=limit.remaining if limit is not None else None,
+        rate_limit_limit=limit.limit if limit is not None else None,
+    )
+
+
+async def analyze_repositories(
+    repos: Sequence[tuple[str, str]],
+    *,
+    settings: Settings,
+    use_cache: bool = True,
+    since: datetime | None = None,
+    since_days: int | None = None,
+    response_sample_size: int | None = None,
+    on_rate_limit_wait: RateLimitWaitCallback | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> list[AnalysisReport]:
+    """Analyze several ``(owner, repo)`` pairs concurrently; reports keep the input order.
+
+    Each analysis opens its own cache connection (SQLite WAL + busy timeout make that
+    safe). The first GitHub failure propagates.
+    """
+    return list(
+        await asyncio.gather(
+            *(
+                analyze_repository(
+                    owner,
+                    repo,
+                    settings=settings,
+                    use_cache=use_cache,
+                    since=since,
+                    since_days=since_days,
+                    response_sample_size=response_sample_size,
+                    on_rate_limit_wait=on_rate_limit_wait,
+                    clock=clock,
+                )
+                for owner, repo in repos
+            )
+        )
+    )

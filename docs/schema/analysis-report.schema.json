@@ -1,0 +1,810 @@
+{
+  "$defs": {
+    "ActiveContributors": {
+      "additionalProperties": false,
+      "description": "Distinct non-bot commit authors in the window.",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "logins": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Logins",
+          "type": "array"
+        }
+      },
+      "required": [
+        "count",
+        "logins"
+      ],
+      "title": "ActiveContributors",
+      "type": "object"
+    },
+    "AnalysisWindow": {
+      "additionalProperties": false,
+      "description": "The closed analysis window ``[since, until]``.",
+      "properties": {
+        "since": {
+          "format": "date-time",
+          "title": "Since",
+          "type": "string"
+        },
+        "until": {
+          "format": "date-time",
+          "title": "Until",
+          "type": "string"
+        },
+        "days": {
+          "minimum": 0,
+          "title": "Days",
+          "type": "number"
+        }
+      },
+      "required": [
+        "since",
+        "until",
+        "days"
+      ],
+      "title": "AnalysisWindow",
+      "type": "object"
+    },
+    "AuthorShare": {
+      "additionalProperties": false,
+      "description": "One author's share of the (non-bot) commits.",
+      "properties": {
+        "author": {
+          "title": "Author",
+          "type": "string"
+        },
+        "commits": {
+          "title": "Commits",
+          "type": "integer"
+        },
+        "share": {
+          "title": "Share",
+          "type": "number"
+        }
+      },
+      "required": [
+        "author",
+        "commits",
+        "share"
+      ],
+      "title": "AuthorShare",
+      "type": "object"
+    },
+    "BusFactor": {
+      "additionalProperties": false,
+      "description": "Smallest number of authors that together made ``threshold`` of the commits.",
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "integer"
+        },
+        "total_commits": {
+          "title": "Total Commits",
+          "type": "integer"
+        },
+        "top_authors": {
+          "items": {
+            "$ref": "#/$defs/AuthorShare"
+          },
+          "title": "Top Authors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "value",
+        "total_commits",
+        "top_authors"
+      ],
+      "title": "BusFactor",
+      "type": "object"
+    },
+    "DataCounts": {
+      "additionalProperties": false,
+      "description": "How much raw data the analysis is based on.",
+      "properties": {
+        "commits": {
+          "minimum": 0,
+          "title": "Commits",
+          "type": "integer"
+        },
+        "pull_requests": {
+          "minimum": 0,
+          "title": "Pull Requests",
+          "type": "integer"
+        },
+        "merged_pull_requests": {
+          "minimum": 0,
+          "title": "Merged Pull Requests",
+          "type": "integer"
+        },
+        "issues": {
+          "minimum": 0,
+          "title": "Issues",
+          "type": "integer"
+        },
+        "contributors": {
+          "minimum": 0,
+          "title": "Contributors",
+          "type": "integer"
+        },
+        "releases": {
+          "minimum": 0,
+          "title": "Releases",
+          "type": "integer"
+        },
+        "response_sample_size": {
+          "minimum": 0,
+          "title": "Response Sample Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "commits",
+        "pull_requests",
+        "merged_pull_requests",
+        "issues",
+        "contributors",
+        "releases",
+        "response_sample_size"
+      ],
+      "title": "DataCounts",
+      "type": "object"
+    },
+    "DurationStats": {
+      "additionalProperties": false,
+      "description": "Robust summary of a set of durations, in hours.",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "median_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Hours"
+        },
+        "p90_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P90 Hours"
+        },
+        "pending": {
+          "default": 0,
+          "title": "Pending",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count",
+        "median_hours",
+        "p90_hours"
+      ],
+      "title": "DurationStats",
+      "type": "object"
+    },
+    "HealthComponent": {
+      "additionalProperties": false,
+      "description": "One scored component of the health score.",
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "score",
+        "weight",
+        "detail"
+      ],
+      "title": "HealthComponent",
+      "type": "object"
+    },
+    "HealthScore": {
+      "additionalProperties": false,
+      "description": "Overall 0-100 health score with its letter grade and per-component breakdown.",
+      "properties": {
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "grade": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "F"
+          ],
+          "title": "Grade",
+          "type": "string"
+        },
+        "components": {
+          "items": {
+            "$ref": "#/$defs/HealthComponent"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "coverage": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Coverage",
+          "type": "number"
+        }
+      },
+      "required": [
+        "score",
+        "grade",
+        "components",
+        "coverage"
+      ],
+      "title": "HealthScore",
+      "type": "object"
+    },
+    "IssueRatio": {
+      "additionalProperties": false,
+      "description": "Issues opened vs. closed in the window.",
+      "properties": {
+        "opened": {
+          "title": "Opened",
+          "type": "integer"
+        },
+        "closed": {
+          "title": "Closed",
+          "type": "integer"
+        },
+        "still_open": {
+          "title": "Still Open",
+          "type": "integer"
+        },
+        "close_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Close Rate"
+        }
+      },
+      "required": [
+        "opened",
+        "closed",
+        "still_open",
+        "close_rate"
+      ],
+      "title": "IssueRatio",
+      "type": "object"
+    },
+    "NewContributors": {
+      "additionalProperties": false,
+      "description": "Active contributors whose whole contribution history falls inside the window.",
+      "properties": {
+        "new": {
+          "title": "New",
+          "type": "integer"
+        },
+        "active": {
+          "title": "Active",
+          "type": "integer"
+        },
+        "ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ratio"
+        },
+        "logins": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Logins",
+          "type": "array"
+        }
+      },
+      "required": [
+        "new",
+        "active",
+        "ratio",
+        "logins"
+      ],
+      "title": "NewContributors",
+      "type": "object"
+    },
+    "ReleaseCadence": {
+      "additionalProperties": false,
+      "description": "How often (non-draft) releases are published.",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "per_month": {
+          "title": "Per Month",
+          "type": "number"
+        },
+        "median_days_between": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Days Between"
+        },
+        "latest_tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Tag"
+        },
+        "latest_published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Published At"
+        }
+      },
+      "required": [
+        "count",
+        "per_month",
+        "median_days_between",
+        "latest_tag",
+        "latest_published_at"
+      ],
+      "title": "ReleaseCadence",
+      "type": "object"
+    },
+    "Repo": {
+      "additionalProperties": false,
+      "description": "Repository metadata from ``GET /repos/{owner}/{repo}``.",
+      "properties": {
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "default_branch": {
+          "title": "Default Branch",
+          "type": "string"
+        },
+        "stargazers_count": {
+          "title": "Stargazers Count",
+          "type": "integer"
+        },
+        "forks_count": {
+          "title": "Forks Count",
+          "type": "integer"
+        },
+        "open_issues_count": {
+          "title": "Open Issues Count",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "pushed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pushed At"
+        },
+        "archived": {
+          "title": "Archived",
+          "type": "boolean"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "license_spdx_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "License Spdx Id"
+        }
+      },
+      "required": [
+        "full_name",
+        "description",
+        "default_branch",
+        "stargazers_count",
+        "forks_count",
+        "open_issues_count",
+        "created_at",
+        "pushed_at",
+        "archived",
+        "language",
+        "license_spdx_id"
+      ],
+      "title": "Repo",
+      "type": "object"
+    },
+    "RepoMetrics": {
+      "additionalProperties": false,
+      "description": "All metrics for one repository snapshot.",
+      "properties": {
+        "repo": {
+          "title": "Repo",
+          "type": "string"
+        },
+        "since": {
+          "format": "date-time",
+          "title": "Since",
+          "type": "string"
+        },
+        "until": {
+          "format": "date-time",
+          "title": "Until",
+          "type": "string"
+        },
+        "window_days": {
+          "title": "Window Days",
+          "type": "number"
+        },
+        "commit_activity": {
+          "$ref": "#/$defs/WeeklyActivity"
+        },
+        "active_contributors": {
+          "$ref": "#/$defs/ActiveContributors"
+        },
+        "bus_factor": {
+          "$ref": "#/$defs/BusFactor"
+        },
+        "pr_merge_time": {
+          "$ref": "#/$defs/DurationStats"
+        },
+        "pr_review_wait": {
+          "$ref": "#/$defs/SampledDurationStats"
+        },
+        "issue_first_response": {
+          "$ref": "#/$defs/SampledDurationStats"
+        },
+        "issue_ratio": {
+          "$ref": "#/$defs/IssueRatio"
+        },
+        "release_cadence": {
+          "$ref": "#/$defs/ReleaseCadence"
+        },
+        "new_contributors": {
+          "$ref": "#/$defs/NewContributors"
+        }
+      },
+      "required": [
+        "repo",
+        "since",
+        "until",
+        "window_days",
+        "commit_activity",
+        "active_contributors",
+        "bus_factor",
+        "pr_merge_time",
+        "pr_review_wait",
+        "issue_first_response",
+        "issue_ratio",
+        "release_cadence",
+        "new_contributors"
+      ],
+      "title": "RepoMetrics",
+      "type": "object"
+    },
+    "RunMeta": {
+      "additionalProperties": false,
+      "description": "How the report was produced (not part of the analysis itself).",
+      "properties": {
+        "tool_version": {
+          "title": "Tool Version",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "elapsed_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elapsed Seconds"
+        },
+        "cache_enabled": {
+          "title": "Cache Enabled",
+          "type": "boolean"
+        },
+        "sampling_disabled_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sampling Disabled Reason"
+        },
+        "rate_limit_remaining": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rate Limit Remaining"
+        },
+        "rate_limit_limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rate Limit Limit"
+        }
+      },
+      "required": [
+        "tool_version",
+        "generated_at",
+        "cache_enabled"
+      ],
+      "title": "RunMeta",
+      "type": "object"
+    },
+    "SampledDurationStats": {
+      "additionalProperties": false,
+      "description": ":class:`DurationStats` computed on a sample of the items.",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "median_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Hours"
+        },
+        "p90_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P90 Hours"
+        },
+        "pending": {
+          "default": 0,
+          "title": "Pending",
+          "type": "integer"
+        },
+        "sample_size": {
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "unanswered_closed": {
+          "default": 0,
+          "title": "Unanswered Closed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count",
+        "median_hours",
+        "p90_hours",
+        "sample_size"
+      ],
+      "title": "SampledDurationStats",
+      "type": "object"
+    },
+    "WeekBucket": {
+      "additionalProperties": false,
+      "description": "Number of commits authored in one ISO week (Monday start, UTC).",
+      "properties": {
+        "week_start": {
+          "format": "date",
+          "title": "Week Start",
+          "type": "string"
+        },
+        "commits": {
+          "title": "Commits",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "week_start",
+        "commits"
+      ],
+      "title": "WeekBucket",
+      "type": "object"
+    },
+    "WeeklyActivity": {
+      "additionalProperties": false,
+      "description": "Commits per ISO week across the analysis window (empty weeks included).",
+      "properties": {
+        "weeks": {
+          "items": {
+            "$ref": "#/$defs/WeekBucket"
+          },
+          "title": "Weeks",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "window_weeks": {
+          "title": "Window Weeks",
+          "type": "number"
+        },
+        "average_per_week": {
+          "title": "Average Per Week",
+          "type": "number"
+        }
+      },
+      "required": [
+        "weeks",
+        "total",
+        "window_weeks",
+        "average_per_week"
+      ],
+      "title": "WeeklyActivity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Everything RepoPulse reports about one repository.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "repo": {
+      "$ref": "#/$defs/Repo"
+    },
+    "window": {
+      "$ref": "#/$defs/AnalysisWindow"
+    },
+    "data": {
+      "$ref": "#/$defs/DataCounts"
+    },
+    "metrics": {
+      "$ref": "#/$defs/RepoMetrics"
+    },
+    "health": {
+      "$ref": "#/$defs/HealthScore"
+    },
+    "meta": {
+      "$ref": "#/$defs/RunMeta"
+    }
+  },
+  "required": [
+    "repo",
+    "window",
+    "data",
+    "metrics",
+    "health",
+    "meta"
+  ],
+  "title": "AnalysisReport",
+  "type": "object"
+}

@@ -1,14 +1,20 @@
 """Tests for the service layer that wires settings, cache and the GitHub client."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import pytest
 import respx
 from pydantic import SecretStr
 
+from repopulse import __version__
 from repopulse.config import Settings
-from repopulse.service import fetch_repository
-from tests.fixtures.github_api import SAMPLE_ROUTES, fixed_clock, mock_github
+from repopulse.github import RepoNotFound
+from repopulse.metrics import HealthWeights
+from repopulse.progress import ProgressEvent
+from repopulse.service import analyze_repositories, analyze_repository, fetch_repository
+from tests.fixtures.github_api import FIXED_NOW, SAMPLE_ROUTES, fixed_clock, mock_github
 
 
 @pytest.fixture
@@ -156,3 +162,108 @@ async def test_sample_size_comes_from_settings(
 
     assert _sample_calls(routes) == 0
     assert result.sampling_disabled_reason is None
+
+
+async def test_since_datetime_takes_precedence(
+    respx_mock: respx.MockRouter, settings: Settings
+) -> None:
+    mock_github(respx_mock)
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+
+    result = await fetch_repository(
+        "acme", "rocket", settings=settings, since=since, since_days=7, clock=fixed_clock
+    )
+
+    assert result.snapshot.since == since
+
+
+async def test_window_defaults_to_settings_default_since_days(
+    respx_mock: respx.MockRouter, tmp_path: Path
+) -> None:
+    mock_github(respx_mock)
+    settings = Settings(cache_path=tmp_path / "cache.sqlite3", default_since_days=30)
+
+    result = await fetch_repository("acme", "rocket", settings=settings, clock=fixed_clock)
+
+    assert result.snapshot.since == datetime(2026, 10, 31, tzinfo=UTC)
+
+
+async def test_on_progress_is_forwarded_to_the_client(
+    respx_mock: respx.MockRouter, settings: Settings
+) -> None:
+    mock_github(respx_mock)
+    events: list[ProgressEvent] = []
+
+    await fetch_repository(
+        "acme", "rocket", settings=settings, on_progress=events.append, clock=fixed_clock
+    )
+
+    assert {e.stage for e in events if e.done} >= {"repo", "commits", "pull_requests", "issues"}
+
+
+async def test_analyze_repository_builds_report(
+    respx_mock: respx.MockRouter, tmp_path: Path
+) -> None:
+    mock_github(respx_mock)
+    settings = Settings(
+        cache_path=tmp_path / "cache.sqlite3",
+        github_token=SecretStr("ghp_test"),
+        health_weights=HealthWeights(activity=50),
+    )
+
+    report = await analyze_repository("acme", "rocket", settings=settings, clock=fixed_clock)
+
+    assert report.repo.full_name == "acme/rocket"
+    assert report.window.until == FIXED_NOW
+    assert report.meta.generated_at == FIXED_NOW
+    assert report.meta.tool_version == __version__
+    assert report.meta.cache_enabled is True
+    assert report.meta.elapsed_seconds is not None
+    assert (report.meta.rate_limit_remaining, report.meta.rate_limit_limit) == (4870, 5000)
+    assert report.meta.sampling_disabled_reason is None
+    assert {c.key: c.weight for c in report.health.components}["activity"] == 50
+
+
+async def test_analyze_repository_without_clock_uses_current_utc_time(
+    respx_mock: respx.MockRouter, anonymous_settings: Settings
+) -> None:
+    mock_github(respx_mock)
+    before = datetime.now(UTC)
+
+    report = await analyze_repository(
+        "acme", "rocket", settings=anonymous_settings, use_cache=False, since_days=90
+    )
+
+    assert before <= report.meta.generated_at <= datetime.now(UTC)
+    assert report.meta.cache_enabled is False
+    assert report.meta.sampling_disabled_reason == "GITHUB_TOKEN is not set"
+
+
+async def test_analyze_repository_from_cache_has_no_rate_limit(
+    respx_mock: respx.MockRouter, settings: Settings
+) -> None:
+    mock_github(respx_mock)
+
+    await analyze_repository("acme", "rocket", settings=settings, clock=fixed_clock)
+    report = await analyze_repository("acme", "rocket", settings=settings, clock=fixed_clock)
+
+    assert report.meta.rate_limit_remaining is None
+    assert report.meta.rate_limit_limit is None
+
+
+async def test_analyze_repositories_returns_reports_in_input_order(
+    respx_mock: respx.MockRouter, settings: Settings
+) -> None:
+    mock_github(respx_mock)
+    other = "https://api.github.com/repos/acme/other"
+    respx_mock.get(other).mock(return_value=httpx.Response(404, json={"message": "Not Found"}))
+
+    reports = await analyze_repositories(
+        [("acme", "rocket"), ("acme", "rocket")], settings=settings, clock=fixed_clock
+    )
+
+    assert [r.repo.full_name for r in reports] == ["acme/rocket", "acme/rocket"]
+    with pytest.raises(RepoNotFound):
+        await analyze_repositories(
+            [("acme", "rocket"), ("acme", "other")], settings=settings, clock=fixed_clock
+        )

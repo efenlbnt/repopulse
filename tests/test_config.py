@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from repopulse.config import Settings, get_settings
+from repopulse.metrics import HealthWeights
 
 
 def test_defaults_without_environment() -> None:
@@ -124,3 +125,57 @@ def test_negative_response_sample_size_is_rejected(monkeypatch: pytest.MonkeyPat
 
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_health_weights_default() -> None:
+    assert Settings().health_weights == HealthWeights()
+
+
+def test_health_weights_nested_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REPOPULSE_HEALTH_WEIGHTS__ACTIVITY", "30")
+    monkeypatch.setenv("REPOPULSE_HEALTH_WEIGHTS__RELEASE_CADENCE", "0")
+
+    weights = Settings().health_weights
+
+    assert weights.activity == 30
+    assert weights.release_cadence == 0
+    assert weights.bus_factor == HealthWeights().bus_factor  # untouched weights keep defaults
+
+
+def test_health_weights_from_dotenv(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("REPOPULSE_HEALTH_WEIGHTS__BUS_FACTOR=40\n", encoding="utf-8")
+
+    assert Settings().health_weights.bus_factor == 40
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("REPOPULSE_HEALTH_WEIGHTS__ACTIVITY", "-1"),
+        ("REPOPULSE_HEALTH_WEIGHTS__NOT_A_COMPONENT", "5"),
+    ],
+)
+def test_invalid_health_weights_are_rejected(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError):
+        Settings()
+
+
+def test_nested_delimiter_keeps_secret_aliases_and_flat_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_test_token")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    monkeypatch.setenv("REPOPULSE_DEFAULT_SINCE_DAYS", "14")
+    monkeypatch.setenv("REPOPULSE_HEALTH_WEIGHTS__ACTIVITY", "25")
+
+    settings = Settings()
+
+    assert settings.github_token is not None
+    assert settings.github_token.get_secret_value() == "ghp_test_token"
+    assert settings.anthropic_api_key is not None
+    assert settings.default_since_days == 14
+    assert settings.health_weights.activity == 25
