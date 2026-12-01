@@ -17,7 +17,7 @@ Component (key)             Weight  Input                          Breakpoints (
                                                                    x count/(count+pending)
 ``issue_first_response``    15      median hours to first reply    <=24 -> 100, >=336 -> 0;
                                                                    x count/(count+pending)
-``issue_close_rate``        5       closed / opened issues         0 -> 0, >=1 -> 100
+``issue_close_rate``        5       closed / opened (non-bot)      0 -> 0, >=1 -> 100
 ``release_cadence``         10      releases / month               0 -> 0, >=1 -> 100
 ==========================  ======  =============================  ==============================
 

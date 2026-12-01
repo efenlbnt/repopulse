@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="repopulse {{ report.meta.tool_version }}">
+<title>{{ report.repo.full_name }} · RepoPulse report</title>
+<script>
+(function () {
+  try {
+    var theme = localStorage.getItem("repopulse-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
+  } catch (e) {}
+})();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fa; --card: #ffffff; --fg: #1f2328; --muted: #59636e;
+  --border: #d1d9e0; --grid: #e6eaef; --track: #eef1f4;
+  --grade-good: #1a7f37; --grade-fair: #9a6700; --grade-poor: #cf222e; --warn: #9a6700;
+  --c-commits: #0969da; --c-commits-fill: rgba(9, 105, 218, 0.15);
+  --c-authors: #8250df; --c-dim: #ddd0f7; --c-prs: #1b7c83; --c-issues: #bc4c00;
+}
+/* The dark palette is repeated below for the explicit toggle: keep both blocks identical. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #9198a1;
+    --border: #30363d; --grid: #262c36; --track: #21262d;
+    --grade-good: #3fb950; --grade-fair: #d29922; --grade-poor: #f85149; --warn: #d29922;
+    --c-commits: #4493f8; --c-commits-fill: rgba(68, 147, 248, 0.2);
+    --c-authors: #ab7df8; --c-dim: #3b2d5c; --c-prs: #39c5cf; --c-issues: #f0883e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #9198a1;
+  --border: #30363d; --grid: #262c36; --track: #21262d;
+  --grade-good: #3fb950; --grade-fair: #d29922; --grade-poor: #f85149; --warn: #d29922;
+  --c-commits: #4493f8; --c-commits-fill: rgba(68, 147, 248, 0.2);
+  --c-authors: #ab7df8; --c-dim: #3b2d5c; --c-prs: #39c5cf; --c-issues: #f0883e;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+a { color: var(--c-commits); }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+h1 { font-size: 1.6rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.1rem; }
+p { margin: 0; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin-bottom: 16px; min-width: 0;
+}
+.muted, .note { color: var(--muted); }
+.note { font-size: 0.85rem; margin-top: 2px; }
+header .title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.theme-toggle {
+  flex: none; margin-top: 2px; padding: 4px 10px; font: inherit; font-size: 0.85rem;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--muted); }
+.theme-toggle:focus-visible { outline: 2px solid var(--c-commits); outline-offset: 2px; }
+header .description { margin-top: 6px; font-style: italic; }
+header .facts { margin-top: 6px; }
+header .meta { margin-top: 4px; font-size: 0.85rem; }
+.warning { color: var(--warn); font-weight: 600; margin-top: 6px; }
+.grade-A, .grade-B { --grade: var(--grade-good); }
+.grade-C { --grade: var(--grade-fair); }
+.grade-D, .grade-F { --grade: var(--grade-poor); }
+.score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 10px 0 6px; }
+.score .value { font-size: 2.6rem; font-weight: 700; color: var(--grade); }
+.score .grade { font-size: 1.3rem; font-weight: 700; color: var(--grade); }
+.bar { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--grade); }
+.gauge { height: 12px; border-radius: 6px; margin-bottom: 14px; }
+.components { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.component .line { display: flex; justify-content: space-between; gap: 8px; }
+.component .label { font-weight: 600; }
+.component .points { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.component .bar { margin: 4px 0; }
+.component .detail { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.component.unmeasured .label, .component.unmeasured .points { color: var(--muted); }
+.charts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); margin-bottom: 16px; }
+.charts .card { margin-bottom: 0; }
+.chart { width: 100%; min-height: 280px; margin-top: 8px; }
+.empty { display: flex; align-items: center; justify-content: center; min-height: 160px;
+  margin-top: 8px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted);
+  text-align: center; padding: 12px; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th[scope="rowgroup"] { padding-top: 14px; color: var(--c-commits); font-size: 0.95rem; }
+td.value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+td.details { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+footer { font-size: 0.85rem; color: var(--muted); padding: 0 4px 24px; }
+footer p + p { margin-top: 4px; }
+@media (max-width: 480px) {
+  main { padding: 10px; }
+  .card { padding: 12px; }
+  thead { display: none; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--grid); }
+  th, td { padding: 4px 2px; border-bottom: 0; }
+  td.details { grid-column: 1 / -1; padding-top: 0; }
+}
+@media print {
+  .theme-toggle { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<header class="card" aria-labelledby="repo-title">
+  <div class="title">
+    <h1 id="repo-title"><a href="https://github.com/{{ report.repo.full_name }}">{{ report.repo.full_name }}</a></h1>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Theme: system">Theme: system</button>
+  </div>
+  {% if report.repo.description %}
+  <p class="description">{{ report.repo.description }}</p>
+  {% endif %}
+  <p class="facts">{{ repo_facts }}</p>
+  <p class="meta muted">Window {{ window }} · generated <time datetime="{{ report.meta.generated_at.isoformat() }}">{{ report.meta.generated_at.strftime("%Y-%m-%d %H:%M") }} UTC</time> · repopulse {{ report.meta.tool_version }}</p>
+  {% if report.repo.archived %}
+  <p class="warning">⚠ Archived: this repository is read-only</p>
+  {% endif %}
+</header>
+
+<section class="card grade-{{ report.health.grade }}" id="health" aria-labelledby="health-title">
+  <h2 id="health-title">Health</h2>
+  <div class="score">
+    <span class="value">{{ report.health.score }}<span class="muted" style="font-size:1rem;font-weight:400">/100</span></span>
+    <span class="grade">Grade {{ report.health.grade }}</span>
+  </div>
+  <div class="bar gauge" role="img" aria-label="Health score {{ report.health.score }} of 100"><span style="width: {{ report.health.score }}%"></span></div>
+  <ul class="components">
+    {% for component, grade in components %}
+    {% if grade is none %}
+    <li class="component unmeasured">
+      <div class="line"><span class="label">{{ component.label }}</span><span class="points">{{ dash }} · weight {{ "%g"|format(component.weight) }}</span></div>
+      <div class="bar"></div>
+      <div class="detail">{{ component.detail }}</div>
+    </li>
+    {% else %}
+    <li class="component grade-{{ grade }}">
+      <div class="line"><span class="label">{{ component.label }}</span><span class="points">{{ "%.0f"|format(component.score) }} · weight {{ "%g"|format(component.weight) }}</span></div>
+      <div class="bar"><span style="width: {{ "%.1f"|format(component.score) }}%"></span></div>
+      <div class="detail">{{ component.detail }}</div>
+    </li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  {% if report.health.coverage < 1 %}
+  <p class="note">Score based on {{ "%.0f"|format(report.health.coverage * 100) }}% of the total weight; components marked {{ dash }} had no data in the window.</p>
+  {% endif %}
+</section>
+
+<div class="charts">
+  {% for chart in charts %}
+  <section class="card" aria-labelledby="{{ chart.id }}-title">
+    <h2 id="{{ chart.id }}-title">{{ chart.title }}</h2>
+    <p class="note">{{ chart.note }}</p>
+    {% if chart.empty %}
+    <p class="empty">{{ chart.empty }}</p>
+    {% else %}
+    <div class="chart" id="{{ chart.id }}" role="img" aria-label="{{ chart.summary }}"></div>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+<section class="card" id="metrics" aria-labelledby="metrics-title">
+  <h2 id="metrics-title">Metrics</h2>
+  <table>
+    <thead><tr><th scope="col">Metric</th><th scope="col" style="text-align:right">Value</th><th scope="col">Details</th></tr></thead>
+    {% for section in sections %}
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">{{ section.title }}</th></tr>
+      {% for row in section.rows %}
+      <tr><td>{{ row.label }}</td><td class="value">{{ row.value }}</td><td class="details">{{ row.detail }}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</section>
+
+<footer>
+  <p>{{ footer }}</p>
+  {% if sampling_note %}
+  <p class="warning">{{ sampling_note }}</p>
+  {% endif %}
+  <p>Generated by RepoPulse {{ report.meta.tool_version }} · charts by plotly.js (MIT)</p>
+</footer>
+</main>
+<script>{{ plotly_js|safe }}</script>
+<script>
+(function () {
+  "use strict";
+  var charts = {{ charts|selectattr("empty", "none")|list|tojson }};
+  var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  var style = getComputedStyle(document.documentElement);
+
+  function css(value) {
+    if (Array.isArray(value)) return value.map(css);
+    if (typeof value === "string" && value.indexOf("--") === 0) return style.getPropertyValue(value).trim();
+    return value;
+  }
+
+  function draw() {
+    style = getComputedStyle(document.documentElement);
+    var fg = css("--fg"), grid = css("--grid"), border = css("--border");
+    charts.forEach(function (chart) {
+      var figure = JSON.parse(JSON.stringify(chart.figure));
+      var color = css(figure.color || "--c-commits");
+      var data = figure.data.map(function (trace) {
+        trace.marker = trace.marker || {};
+        trace.marker.color = trace.marker.color ? css(trace.marker.color) : color;
+        if (trace.type === "scatter") {
+          trace.line = { color: color, width: 2 };
+          trace.fillcolor = css(trace.fillcolor);
+        } else {
+          trace.insidetextfont = { color: trace.insidetextfont ? css(trace.insidetextfont.color) : "#ffffff" };
+          trace.outsidetextfont = { color: fg };
+        }
+        return trace;
+      });
+      var layout = figure.layout;
+      (layout.shapes || []).forEach(function (shape) { shape.line.color = css(shape.line.color); });
+      (layout.annotations || []).forEach(function (note) { note.font.color = css(note.font.color); });
+      ["xaxis", "yaxis"].forEach(function (axis) {
+        layout[axis] = Object.assign(
+          { gridcolor: grid, linecolor: border, zerolinecolor: border, automargin: true, fixedrange: true },
+          layout[axis]
+        );
+      });
+      Object.assign(layout, {
+        font: { family: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif", color: fg, size: 12 },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        margin: Object.assign({ l: 8, r: 8, t: 8, b: 8 }, layout.margin),
+        height: layout.height || 280,
+        bargap: 0.2,
+        showlegend: false,
+        hoverlabel: { bgcolor: css("--card"), bordercolor: border, font: { color: fg } }
+      });
+      Plotly.react(chart.id, data, layout, { responsive: true, displaylogo: false, displayModeBar: false });
+    });
+  }
+
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  var themes = ["system", "light", "dark"];
+
+  function theme() {
+    var value = root.getAttribute("data-theme");
+    return value === "light" || value === "dark" ? value : "system";
+  }
+
+  function showTheme() {
+    var label = "Theme: " + theme();
+    toggle.textContent = label;
+    toggle.setAttribute("aria-label", label);
+  }
+
+  toggle.addEventListener("click", function () {
+    var next = themes[(themes.indexOf(theme()) + 1) % themes.length];
+    if (next === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", next);
+    try {
+      if (next === "system") localStorage.removeItem("repopulse-theme");
+      else localStorage.setItem("repopulse-theme", next);
+    } catch (e) {}
+    showTheme();
+    draw();
+  });
+
+  showTheme();
+  draw();
+  if (scheme.addEventListener) scheme.addEventListener("change", draw);
+})();
+</script>
+</body>
+</html>

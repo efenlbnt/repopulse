@@ -182,8 +182,9 @@ def test_compute_metrics_wires_every_metric() -> None:
     first = m.issue_first_response
     assert (first.count, first.pending, first.unanswered_closed, first.sample_size) == (1, 0, 0, 1)
     assert first.median_hours == 3.0
-    # issue_ratio does not filter bots: #10 and #11 both opened in the window.
-    assert (m.issue_ratio.opened, m.issue_ratio.closed, m.issue_ratio.close_rate) == (2, 1, 0.5)
+    # issue_ratio skips bots too: only #10 counts (#11 is github-actions[bot]).
+    assert (m.issue_ratio.opened, m.issue_ratio.closed, m.issue_ratio.close_rate) == (1, 1, 1.0)
+    assert m.issue_ratio.still_open == 0
     assert m.release_cadence.latest_tag == "v1"
     assert (m.new_contributors.new, m.new_contributors.active) == (1, 2)
     assert m.new_contributors.logins == ("bob",)

@@ -9,6 +9,8 @@ from pydantic import ValidationError
 from repopulse.metrics import (
     ActiveContributors,
     BusFactor,
+    CommitAuthorDistribution,
+    Distributions,
     DurationStats,
     HealthComponent,
     HealthScore,
@@ -80,6 +82,13 @@ def perfect(**update: Any) -> RepoMetrics:
             latest_published_at=dt(2024, 1, 15),
         ),
         new_contributors=NewContributors(new=0, active=10, ratio=0.0, logins=()),
+        distributions=Distributions(
+            pr_merge_time=(),
+            open_issue_age=(),
+            commit_authors=CommitAuthorDistribution(
+                top=(), other_authors=0, other_commits=0, total_commits=0
+            ),
+        ),
     )
     return base.model_copy(update=update)
 

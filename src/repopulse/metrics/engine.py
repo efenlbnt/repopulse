@@ -3,8 +3,13 @@
 from repopulse.metrics._common import in_window
 from repopulse.metrics.activity import weekly_commit_activity
 from repopulse.metrics.contributors import active_contributors, bus_factor, new_contributor_ratio
+from repopulse.metrics.distributions import (
+    commit_author_distribution,
+    open_issue_age_histogram,
+    pr_merge_time_histogram,
+)
 from repopulse.metrics.issues import issue_first_response, issue_ratio
-from repopulse.metrics.models import RepoMetrics
+from repopulse.metrics.models import Distributions, RepoMetrics
 from repopulse.metrics.pulls import pr_merge_time, pr_review_wait
 from repopulse.metrics.releases import release_cadence
 from repopulse.models import RepoSnapshot
@@ -15,7 +20,8 @@ def compute_metrics(snapshot: RepoSnapshot) -> RepoMetrics:
 
     Definition:
         The window is ``[snapshot.since, snapshot.fetched_at]`` (closed). Every metric is
-        computed on that window; the bus factor uses the commits authored inside it.
+        computed on that window; the bus factor and the commit author distribution use
+        the commits authored inside it.
 
     Formula:
         ``window_days = (until - since) / 1 day``; the other fields are documented on
@@ -40,5 +46,10 @@ def compute_metrics(snapshot: RepoSnapshot) -> RepoMetrics:
         release_cadence=release_cadence(snapshot.releases, since, until),
         new_contributors=new_contributor_ratio(
             snapshot.commits, snapshot.contributors, since, until
+        ),
+        distributions=Distributions(
+            pr_merge_time=pr_merge_time_histogram(snapshot.pull_requests, since, until),
+            open_issue_age=open_issue_age_histogram(snapshot.issues, since, until),
+            commit_authors=commit_author_distribution(window_commits),
         ),
     )

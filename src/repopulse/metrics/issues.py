@@ -61,16 +61,23 @@ def issue_ratio(issues: Iterable[Issue], since: datetime, until: datetime) -> Is
     """Issues opened vs. closed during the window.
 
     Definition:
-        ``opened``: issues created in ``[since, until]``. ``closed``: issues whose
-        ``closed_at`` is in the window (they may have been opened earlier).
-        ``still_open``: issues opened in the window that are still open.
-        ``close_rate`` above 1 means the backlog is shrinking.
+        Only issues not opened by a bot account count (author ``None`` = deleted account
+        is kept), as in :func:`issue_first_response`. ``opened``: issues created in
+        ``[since, until]``. ``closed``: issues whose ``closed_at`` is in the window (they
+        may have been opened earlier). ``still_open``: issues opened in the window that
+        are still open. ``close_rate`` above 1 means the backlog is shrinking.
 
     Formula:
+        ``H = {issue : not author.is_bot}``
+        ``opened = |{issue in H : since <= created_at <= until}|``
+        ``closed = |{issue in H : since <= closed_at <= until}|``
+        ``still_open = |{issue in H : since <= created_at <= until, state == "open"}|``
         ``close_rate = closed / opened`` (``None`` when ``opened == 0``)
     """
     opened = closed = still_open = 0
     for issue in issues:
+        if is_bot_user(issue.author):
+            continue
         if in_window(issue.created_at, since, until):
             opened += 1
             if issue.state == "open":

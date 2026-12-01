@@ -9,6 +9,18 @@ from repopulse.metrics.stats import hours_between, summarize_durations
 from repopulse.models import PullRequest, PullRequestResponse
 
 
+def merge_hours(pr: PullRequest, since: datetime, until: datetime) -> float | None:
+    """Hours from opening to merging ``pr`` if it counts for :func:`pr_merge_time`, else ``None``.
+
+    Formula:
+        ``merged_at - created_at`` (hours) when ``not author.is_bot`` and
+        ``since <= merged_at <= until``; otherwise ``None``.
+    """
+    if is_bot_user(pr.author) or pr.merged_at is None or not in_window(pr.merged_at, since, until):
+        return None
+    return hours_between(pr.created_at, pr.merged_at)
+
+
 def pr_merge_time(prs: Iterable[PullRequest], since: datetime, until: datetime) -> DurationStats:
     """Time from opening a pull request to merging it.
 
@@ -31,11 +43,15 @@ def pr_merge_time(prs: Iterable[PullRequest], since: datetime, until: datetime) 
     hours: list[float] = []
     pending = 0
     for pr in prs:
-        if is_bot_user(pr.author):
-            continue
-        if pr.merged_at is not None and in_window(pr.merged_at, since, until):
-            hours.append(hours_between(pr.created_at, pr.merged_at))
-        elif pr.state == "open" and not pr.draft and in_window(pr.created_at, since, until):
+        merged = merge_hours(pr, since, until)
+        if merged is not None:
+            hours.append(merged)
+        elif (
+            not is_bot_user(pr.author)
+            and pr.state == "open"
+            and not pr.draft
+            and in_window(pr.created_at, since, until)
+        ):
             pending += 1
     return summarize_durations(hours, pending=pending)
 

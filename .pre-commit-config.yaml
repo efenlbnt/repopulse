@@ -1,3 +1,6 @@
+# Vendored / generated files are kept byte-for-byte.
+exclude: ^(src/repopulse/report/vendor/|docs/example-report\.html$)
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

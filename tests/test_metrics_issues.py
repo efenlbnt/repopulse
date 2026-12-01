@@ -205,6 +205,22 @@ def test_issue_ratio_can_exceed_one() -> None:
     assert issue_ratio(issues, SINCE, UNTIL).close_rate == pytest.approx(2.0)
 
 
+def test_issue_ratio_excludes_bot_authors() -> None:
+    # Bots (type "Bot" or a "[bot]" login suffix) are ignored in every counter:
+    # #2 opened + still open, #3 opened + closed, #4 backlog closed in the window.
+    # #1 (human) and #5 (deleted author, None) count -> opened 2, closed 1, still_open 1.
+    issues = [
+        issue(1, T0, closed=T0 + _h(1)),
+        issue(2, T0, author="github-actions[bot]", bot=True),
+        issue(3, T0, closed=T0 + _h(1), author="renovate", bot=True),
+        issue(4, BEFORE, closed=T0, author="stale[bot]", bot=True),
+        issue(5, T0, author=None),
+    ]
+    result = issue_ratio(issues, SINCE, UNTIL)
+    assert (result.opened, result.closed, result.still_open) == (2, 1, 1)
+    assert result.close_rate == pytest.approx(0.5)
+
+
 def test_issue_ratio_non_utc_offset() -> None:
     # Created 2024-01-01 01:00 +03:00 == 2023-12-31 22:00 UTC -> before since, not opened.
     istanbul = timezone(timedelta(hours=3))

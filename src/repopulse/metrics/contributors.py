@@ -41,7 +41,11 @@ def active_contributors(
     return ActiveContributors(count=len(ranked), logins=tuple(key for key, _ in ranked))
 
 
-def bus_factor(commits: Iterable[Commit], threshold: float = 0.5) -> BusFactor:
+BUS_FACTOR_THRESHOLD = 0.5
+"""Default share of the commits the bus-factor authors must reach together."""
+
+
+def bus_factor(commits: Iterable[Commit], threshold: float = BUS_FACTOR_THRESHOLD) -> BusFactor:
     """Smallest number of authors responsible for ``threshold`` of all human commits.
 
     Definition:
