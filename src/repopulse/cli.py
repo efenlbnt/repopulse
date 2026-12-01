@@ -3,6 +3,7 @@
 import asyncio
 import io
 import re
+import webbrowser
 from collections.abc import Callable, Coroutine
 from datetime import UTC, date, datetime
 from enum import StrEnum
@@ -16,9 +17,11 @@ from rich.markup import escape
 
 from repopulse import __version__
 from repopulse.config import Settings, get_settings
+from repopulse.formatting import format_size
 from repopulse.github import AuthenticationError, GitHubError, RateLimited
 from repopulse.progress import ProgressCallback
 from repopulse.report import AnalysisReport, ComparisonReport
+from repopulse.report.html import render_html
 from repopulse.report.terminal import FetchProgress, render_comparison, render_report
 from repopulse.service import analyze_repositories, analyze_repository
 
@@ -49,11 +52,22 @@ _DATE_SINCE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class OutputFormat(StrEnum):
-    """Output formats of ``analyze`` and ``compare``."""
+    """Output formats of ``analyze``."""
+
+    TABLE = "table"
+    JSON = "json"
+    HTML = "html"
+
+
+class CompareFormat(StrEnum):
+    """Output formats of ``compare`` (no HTML report for comparisons yet)."""
 
     TABLE = "table"
     JSON = "json"
 
+
+STDOUT = Path("-")
+"""``--output -`` writes the report to stdout instead of a file."""
 
 MAX_SINCE_DAYS = 36_500
 """Upper bound for relative ``--since`` values (100 years; GitHub is younger than that)."""
@@ -198,11 +212,27 @@ def _emit(
     if output is None:
         typer.echo(text, nl=False)
         return
+    _write(output, text)
+
+
+def _write(output: Path, text: str) -> None:
+    """Write ``text`` to stdout (``-``) or to ``output`` and confirm on stderr.
+
+    File write failures exit with code 1.
+    """
+    if output == STDOUT:
+        typer.echo(text, nl=False)
+        return
     try:
         output.write_text(text, encoding="utf-8")
+        size = output.stat().st_size
     except OSError as exc:
         _fail(f"cannot write {output}: {exc.strerror or exc}")
-    err_console.print(f"Report written to {escape(str(output))}", highlight=False, soft_wrap=True)
+    err_console.print(
+        f"Report written to {escape(str(output))} ({format_size(size)})",
+        highlight=False,
+        soft_wrap=True,
+    )
 
 
 SinceOption = Annotated[
@@ -219,7 +249,24 @@ SinceOption = Annotated[
 ]
 FormatOption = Annotated[
     OutputFormat,
-    typer.Option("--format", "-f", help="Output format.", case_sensitive=False),
+    typer.Option(
+        "--format",
+        "-f",
+        help=(
+            "Output format: 'table' (terminal), 'json' or 'html' (a self-contained, offline "
+            "report written to --output, default ./OWNER-REPO-report.html)."
+        ),
+        case_sensitive=False,
+    ),
+]
+CompareFormatOption = Annotated[
+    CompareFormat,
+    typer.Option(
+        "--format",
+        "-f",
+        help="Output format.",
+        case_sensitive=False,
+    ),
 ]
 NoCacheOption = Annotated[
     bool,
@@ -261,7 +308,11 @@ def analyze(
             "--output",
             "-o",
             dir_okay=False,
-            help="Write the report to FILE instead of stdout (tables as plain text).",
+            allow_dash=True,
+            help=(
+                "Write the report to FILE (tables as plain text); '-' means stdout. "
+                "HTML defaults to ./OWNER-REPO-report.html."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -279,8 +330,16 @@ def analyze(
         ),
     ] = None,
     no_cache: NoCacheOption = False,
+    open_browser: Annotated[
+        bool,
+        typer.Option("--open", help="Open the HTML report in the default browser."),
+    ] = False,
 ) -> None:
     """Analyze a GitHub repository and report its health metrics."""
+    if open_browser and fmt is not OutputFormat.HTML:
+        raise typer.BadParameter("requires --format html", param_hint="'--open'")
+    if open_browser and output == STDOUT:
+        raise typer.BadParameter("cannot open a report written to stdout", param_hint="'--open'")
     window = _since_kwargs(since)
     settings = _load_settings()
     owner, name = _split(repo)
@@ -306,13 +365,24 @@ def analyze(
             settings,
         )
 
-    if fmt is OutputFormat.TABLE and err_console.is_terminal:
+    if fmt is not OutputFormat.JSON and err_console.is_terminal:
         with FetchProgress(err_console, repo) as progress:
             report = run(progress.callback)
     else:
         report = run()
     if report.meta.sampling_disabled_reason is not None:
         _warn("Review/response sampling is disabled without a token (set GITHUB_TOKEN).")
+    if fmt is OutputFormat.HTML:
+        path = output or Path(f"{owner}-{name}-report.html")
+        _write(path, render_html(report))
+        if open_browser:
+            try:
+                opened = webbrowser.open(path.resolve().as_uri())
+            except webbrowser.Error:
+                opened = False
+            if not opened:
+                _warn(f"Could not open a browser; open {path} manually.")
+        return
     _emit(
         output,
         fmt,
@@ -333,7 +403,7 @@ def compare(
         ),
     ],
     since: SinceOption = None,
-    fmt: FormatOption = OutputFormat.TABLE,
+    fmt: CompareFormatOption = CompareFormat.TABLE,
     no_cache: NoCacheOption = False,
 ) -> None:
     """Analyze two GitHub repositories side by side."""
@@ -347,7 +417,7 @@ def compare(
         on_rate_limit_wait=_on_rate_limit_wait,
         **window,
     )
-    if fmt is OutputFormat.TABLE and err_console.is_terminal:
+    if fmt is CompareFormat.TABLE and err_console.is_terminal:
         with err_console.status(f"Fetching {' and '.join(repos)}..."):
             reports = _run(coro, settings)
     else:
@@ -356,7 +426,7 @@ def compare(
         _warn("Review/response sampling is disabled without a token (set GITHUB_TOKEN).")
     _emit(
         None,
-        fmt,
+        OutputFormat(fmt),
         lambda: ComparisonReport(reports=reports).model_dump_json(indent=2),
         lambda target: render_comparison(target, reports),
     )

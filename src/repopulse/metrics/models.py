@@ -72,7 +72,7 @@ class SampledDurationStats(DurationStats):
 
 
 class IssueRatio(_Frozen):
-    """Issues opened vs. closed in the window."""
+    """Non-bot issues opened vs. closed in the window."""
 
     opened: int
     closed: int
@@ -99,6 +99,35 @@ class NewContributors(_Frozen):
     logins: tuple[str, ...]
 
 
+class HistogramBucket(_Frozen):
+    """Number of items whose value falls in the half-open range ``[lower_hours, upper_hours)``."""
+
+    label: str
+    lower_hours: float
+    upper_hours: float | None
+    """Exclusive upper bound; ``None`` for the open-ended last bucket."""
+    count: int
+
+
+class CommitAuthorDistribution(_Frozen):
+    """Non-bot commits per author: the most prolific authors plus an "others" remainder."""
+
+    top: tuple[AuthorShare, ...]
+    other_authors: int
+    """Number of authors not listed in ``top``."""
+    other_commits: int
+    """Commits made by those authors."""
+    total_commits: int
+
+
+class Distributions(_Frozen):
+    """Distribution data behind the report charts (fixed buckets, so always the same shape)."""
+
+    pr_merge_time: tuple[HistogramBucket, ...]
+    open_issue_age: tuple[HistogramBucket, ...]
+    commit_authors: CommitAuthorDistribution
+
+
 class RepoMetrics(_Frozen):
     """All metrics for one repository snapshot."""
 
@@ -115,3 +144,4 @@ class RepoMetrics(_Frozen):
     issue_ratio: IssueRatio
     release_cadence: ReleaseCadence
     new_contributors: NewContributors
+    distributions: Distributions

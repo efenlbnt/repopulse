@@ -24,10 +24,17 @@ from rich.text import Text
 
 from repopulse.formatting import DASH, format_hours
 from repopulse.metrics.health import Grade, grade_for
-from repopulse.metrics.models import SampledDurationStats
 from repopulse.progress import STAGES, ProgressCallback, ProgressEvent, Stage
 from repopulse.report.models import AnalysisReport
-from repopulse.report.sparkline import sparkline
+from repopulse.report.rows import (
+    format_pct,
+    join_parts,
+    metric_sections,
+    plural,
+    repo_facts,
+    run_summary,
+    sampling_note,
+)
 
 GRADE_STYLES: dict[Grade, str] = {
     "A": "bold green",
@@ -44,14 +51,6 @@ _COMPONENT_BAR_WIDTH = 10
 # --------------------------------------------------------------------------- formatting
 
 
-def _pct(value: float | None) -> str:
-    return DASH if value is None else f"{value:.0%}"
-
-
-def _plural(n: int, word: str) -> str:
-    return f"{n:,} {word}" if n == 1 else f"{n:,} {word}s"
-
-
 def _bar(score: float, width: int) -> str:
     filled = round(score / 100 * width)
     return "█" * filled + "░" * (width - filled)
@@ -59,10 +58,6 @@ def _bar(score: float, width: int) -> str:
 
 def _score_style(score: float) -> str:
     return GRADE_STYLES[grade_for(round(score))]
-
-
-def _join(*parts: str | None) -> str:
-    return " · ".join(p for p in parts if p)
 
 
 # --------------------------------------------------------------------------- report
@@ -82,20 +77,13 @@ def _header(report: AnalysisReport) -> Panel:
     lines: list[RenderableType] = []
     if repo.description:
         lines.append(Text(repo.description, style="italic"))
-    facts = _join(
-        f"★ {repo.stargazers_count:,} stars",
-        f"{repo.forks_count:,} forks",
-        repo.language,
-        repo.license_spdx_id,
-        f"branch {repo.default_branch}",
-    )
-    lines.append(Text(facts))
+    lines.append(Text(repo_facts(report)))
     days = round(window.days)
     lines.append(
         Text.assemble(
             ("Window ", "dim"),
             f"{window.since:%Y-%m-%d} → {window.until:%Y-%m-%d} ",
-            (f"({_plural(days, 'day')})", "dim"),
+            (f"({plural(days, 'day')})", "dim"),
         )
     )
     if repo.archived:
@@ -159,161 +147,32 @@ def _health(report: AnalysisReport) -> Panel:
     return Panel(Group(*parts), title="Health", title_align="left", box=box.ROUNDED)
 
 
-def _sampled_detail(stats: SampledDurationStats, verb: str, noun: str, sampling_on: bool) -> str:
-    if not sampling_on:
-        return "sampling disabled"
-    p90 = f"p90 {format_hours(stats.p90_hours)}" if stats.p90_hours is not None else None
-    sample = f"sample {stats.sample_size}: {stats.count} {verb}, {stats.pending} waiting"
-    if stats.unanswered_closed:
-        sample += f", {stats.unanswered_closed} closed without {noun}"
-    return _join(p90, sample)
-
-
 def _metrics(report: AnalysisReport) -> Panel:
-    m = report.metrics
-    sampling_on = report.data.response_sample_size > 0
-
     table = Table(box=box.SIMPLE_HEAD, show_edge=False, expand=True, padding=(0, 1), pad_edge=False)
     table.add_column("Metric", no_wrap=True)
     table.add_column("Value", justify="right", no_wrap=True)
     table.add_column("Details", overflow="fold", ratio=1)
-
-    def section(area: str, rows: Iterable[tuple[str, str | Text, str]]) -> None:
+    for section in metric_sections(report):
         if table.row_count:
             table.add_row()
-        table.add_row(Text(area, style="bold cyan"))
-        for metric, value, details in rows:
-            table.add_row(f"  {metric}", value, Text(details, style="dim"))
-
-    # Activity
-    activity = m.commit_activity
-    weeks = activity.weeks
-    trend_detail = (
-        _join(
-            f"{weeks[0].week_start:%b %d} → {weeks[-1].week_start:%b %d}",
-            f"peak {max(w.commits for w in weeks):,}/week",
-        )
-        if weeks
-        else "no weeks in window"
-    )
-    section(
-        "Activity",
-        [
-            (
-                "Commits",
-                f"{activity.total:,}",
-                f"{activity.average_per_week:.1f}/week over {activity.window_weeks:.1f} weeks",
-            ),
-            (
-                "Weekly trend",
-                Text(sparkline([w.commits for w in weeks]) or DASH, style="green"),
-                trend_detail,
-            ),
-        ],
-    )
-
-    # People
-    bus = m.bus_factor
-    new = m.new_contributors
-    top = " · ".join(f"{a.author} {a.share:.0%}" for a in bus.top_authors[:3])
-    section(
-        "People",
-        [
-            ("Active contributors", f"{m.active_contributors.count:,}", "non-bot commit authors"),
-            ("Bus factor", f"{bus.value}", top or "no human commits"),
-            (
-                "New contributors",
-                _pct(new.ratio),
-                f"{new.new} of {new.active} active are first-time",
-            ),
-        ],
-    )
-
-    # Pull requests
-    merge = m.pr_merge_time
-    review = m.pr_review_wait
-    section(
-        "Pull requests",
-        [
-            (
-                "Time to merge",
-                format_hours(merge.median_hours),
-                _join(
-                    f"p90 {format_hours(merge.p90_hours)}" if merge.p90_hours is not None else None,
-                    f"{merge.count:,} merged",
-                    f"{merge.pending:,} open",
-                ),
-            ),
-            (
-                "First review wait",
-                format_hours(review.median_hours),
-                _sampled_detail(review, "reviewed", "review", sampling_on),
-            ),
-        ],
-    )
-
-    # Issues
-    ratio = m.issue_ratio
-    response = m.issue_first_response
-    section(
-        "Issues",
-        [
-            (
-                "Opened / closed",
-                f"{ratio.opened:,} / {ratio.closed:,}",
-                f"{ratio.still_open:,} still open · close rate {_pct(ratio.close_rate)}",
-            ),
-            (
-                "First response",
-                format_hours(response.median_hours),
-                _sampled_detail(response, "answered", "reply", sampling_on),
-            ),
-        ],
-    )
-
-    # Releases
-    rel = m.release_cadence
-    latest_date = (
-        f"published {rel.latest_published_at:%Y-%m-%d}" if rel.latest_published_at else None
-    )
-    between = (
-        f"median {rel.median_days_between:.1f}d apart"
-        if rel.median_days_between is not None
-        else None
-    )
-    section(
-        "Releases",
-        [
-            (
-                "Releases",
-                f"{rel.count:,}",
-                _join(f"{rel.per_month:.2f}/month", between),
-            ),
-            ("Latest", rel.latest_tag or DASH, latest_date or "no release in window"),
-        ],
-    )
+        table.add_row(Text(section.title, style="bold cyan"))
+        for row in section.rows:
+            value = Text(row.value, style="green") if row.sparkline else row.value
+            table.add_row(f"  {row.label}", value, Text(row.detail, style="dim"))
     return Panel(table, title="Metrics", title_align="left", box=box.ROUNDED)
 
 
 def _footer(report: AnalysisReport) -> Group:
     meta = report.meta
-    if meta.rate_limit_remaining is not None:
-        limit = f"/{meta.rate_limit_limit:,}" if meta.rate_limit_limit is not None else ""
-        api = f"API {meta.rate_limit_remaining:,}{limit} left"
-    else:
-        api = "all responses cached"
-    line = _join(
-        f"Fetched in {meta.elapsed_seconds:.1f}s" if meta.elapsed_seconds is not None else None,
-        f"cache {'on' if meta.cache_enabled else 'off'}",
-        api,
+    line = join_parts(
+        run_summary(report),
         f"generated {meta.generated_at:%Y-%m-%d %H:%M} UTC",
         f"repopulse {meta.tool_version}",
     )
     parts: list[RenderableType] = [Text(line, style="dim")]
-    if meta.sampling_disabled_reason:
-        parts.append(
-            Text(f"Note: response sampling disabled: {meta.sampling_disabled_reason}", "yellow")
-        )
+    note = sampling_note(report)
+    if note:
+        parts.append(Text(note, "yellow"))
     return Group(*parts)
 
 
@@ -363,7 +222,7 @@ _COMPARISON_ROWS: tuple[_Row, ...] = (
     ),
     _Row(
         "New contributors",
-        lambda r: (_pct(r.metrics.new_contributors.ratio), r.metrics.new_contributors.ratio),
+        lambda r: (format_pct(r.metrics.new_contributors.ratio), r.metrics.new_contributors.ratio),
         True,
     ),
     _Row("PR time to merge", lambda r: _hours_cell(r.metrics.pr_merge_time.median_hours), False),
@@ -379,7 +238,7 @@ _COMPARISON_ROWS: tuple[_Row, ...] = (
     ),
     _Row(
         "Issue close rate",
-        lambda r: (_pct(r.metrics.issue_ratio.close_rate), r.metrics.issue_ratio.close_rate),
+        lambda r: (format_pct(r.metrics.issue_ratio.close_rate), r.metrics.issue_ratio.close_rate),
         True,
     ),
     _Row(

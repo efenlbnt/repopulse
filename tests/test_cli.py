@@ -6,7 +6,8 @@ Terminal rendering itself is covered by the ``report.terminal`` tests.
 import json
 import runpy
 import sys
-from collections.abc import Sequence
+import webbrowser
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 from types import TracebackType
@@ -156,7 +157,7 @@ def test_analyze_rejects_negative_sample_size() -> None:
     assert result.exit_code == 2
 
 
-@pytest.mark.parametrize("fmt", ["html", "csv"])
+@pytest.mark.parametrize("fmt", ["pdf", "csv"])
 def test_analyze_rejects_unknown_format(fmt: str) -> None:
     result = runner.invoke(app, ["analyze", "acme/rocket", "--format", fmt])
 
@@ -345,6 +346,197 @@ def test_analyze_output_unwritable_file_exits_1(
     assert "Traceback" not in result.output
 
 
+def test_analyze_html_defaults_to_owner_repo_file_in_cwd(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mock_github(respx_mock)
+    monkeypatch.chdir(tmp_path)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--format", "html"])
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout == ""
+    assert "Report written to acme-rocket-report.html" in _flat(result.stderr)
+    html = (tmp_path / "acme-rocket-report.html").read_text(encoding="utf-8")
+    assert html.lower().startswith("<!doctype html")  # the doctype is case-insensitive
+    assert "acme/rocket" in html
+
+
+def test_analyze_html_output_file(
+    respx_mock: respx.MockRouter, cache_path: Path, tmp_path: Path
+) -> None:
+    mock_github(respx_mock)
+    target = tmp_path / "x.html"
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "html", "--output", str(target)])
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout == ""
+    assert f"Report written to {target}" in _flat(result.stderr)
+    assert target.read_text(encoding="utf-8").lower().startswith("<!doctype html")
+    assert not (tmp_path / "acme-rocket-report.html").exists()
+
+
+def test_analyze_html_unwritable_file_exits_1(
+    respx_mock: respx.MockRouter, cache_path: Path, tmp_path: Path
+) -> None:
+    mock_github(respx_mock)
+    target = tmp_path / "missing-dir" / "report.html"
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "html", "-o", str(target)])
+
+    assert result.exit_code == 1
+    assert "cannot write" in _flat(result.stderr)
+    assert "Traceback" not in result.output
+    assert result.stdout == ""
+
+
+def test_analyze_output_message_shows_file_size(
+    respx_mock: respx.MockRouter, cache_path: Path, tmp_path: Path
+) -> None:
+    mock_github(respx_mock)
+    target = tmp_path / "report.json"
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "json", "-o", str(target)])
+
+    assert result.exit_code == 0, result.output
+    size = target.stat().st_size
+    assert 1000 <= size < 999_950  # the fixture report is a few kB
+    assert f"Report written to {target} ({size / 1000:.1f} kB)" in _flat(result.stderr)
+
+
+def test_analyze_html_dash_output_goes_to_stdout(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mock_github(respx_mock)
+    monkeypatch.chdir(tmp_path)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "html", "-o", "-"])
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout.lower().startswith("<!doctype html")
+    assert "Report written" not in result.stderr
+    assert not (tmp_path / "acme-rocket-report.html").exists()
+    assert not (tmp_path / "-").exists()
+
+
+def test_analyze_json_dash_output_goes_to_stdout(
+    respx_mock: respx.MockRouter, cache_path: Path
+) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "json", "-o", "-"])
+
+    assert result.exit_code == 0, result.output
+    assert AnalysisReport.model_validate_json(result.stdout).repo.full_name == "acme/rocket"
+    assert "Report written" not in result.stderr
+
+
+def test_analyze_table_dash_output_is_plain_text(
+    respx_mock: respx.MockRouter, cache_path: Path
+) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-o", "-"])
+
+    assert result.exit_code == 0, result.output
+    assert "acme/rocket" in result.stdout
+    assert "\x1b[" not in result.stdout  # no ANSI escape codes, as in a file
+    assert max(len(line) for line in result.stdout.splitlines()) <= 120
+    assert "Report written" not in result.stderr
+
+
+@pytest.fixture
+def opened_urls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Record ``webbrowser.open`` calls instead of launching a real browser."""
+    urls: list[str] = []
+
+    def fake_open(url: str) -> bool:
+        urls.append(url)
+        return True
+
+    monkeypatch.setattr(webbrowser, "open", fake_open)
+    return urls
+
+
+def test_analyze_html_open_opens_report_in_browser(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    opened_urls: list[str],
+) -> None:
+    mock_github(respx_mock)
+    monkeypatch.chdir(tmp_path)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "html", "--open"])
+
+    assert result.exit_code == 0, result.output
+    report = tmp_path / "acme-rocket-report.html"
+    assert report.exists()
+    assert opened_urls == [report.resolve().as_uri()]
+
+
+@pytest.mark.parametrize("fmt", ["table", "json"])
+def test_analyze_open_requires_html_format(
+    respx_mock: respx.MockRouter, cache_path: Path, opened_urls: list[str], fmt: str
+) -> None:
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--format", fmt, "--open"])
+
+    assert result.exit_code == 2
+    assert "requires --format html" in _flat(result.stderr)
+    assert not respx_mock.calls  # rejected before any request
+    assert opened_urls == []
+
+
+def test_analyze_open_rejects_stdout_output(
+    respx_mock: respx.MockRouter, cache_path: Path, opened_urls: list[str]
+) -> None:
+    result = runner.invoke(app, ["analyze", "acme/rocket", "-f", "html", "-o", "-", "--open"])
+
+    assert result.exit_code == 2
+    assert "cannot open a report written to stdout" in _flat(result.stderr)
+    assert not respx_mock.calls  # rejected before any request
+    assert opened_urls == []
+    assert result.stdout == ""
+
+
+def _browser_returns_false(url: str) -> bool:
+    return False
+
+
+def _browser_raises(url: str) -> bool:
+    raise webbrowser.Error("could not locate runnable browser")
+
+
+@pytest.mark.parametrize("fake_open", [_browser_returns_false, _browser_raises])
+def test_analyze_open_failure_warns_and_exits_0(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fake_open: Callable[[str], bool],
+) -> None:
+    mock_github(respx_mock)
+    monkeypatch.setattr(webbrowser, "open", fake_open)
+    target = tmp_path / "r.html"
+
+    result = runner.invoke(
+        app, ["analyze", "acme/rocket", "-f", "html", "-o", str(target), "--open"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert target.exists()
+    assert result.stdout == ""
+    assert f"Could not open a browser; open {target} manually." in _flat(result.stderr)
+
+
 class _FakeProgress:
     instances: list["_FakeProgress"] = []  # noqa: RUF012 - test bookkeeping
 
@@ -391,6 +583,23 @@ def test_analyze_shows_progress_on_terminal(
     assert progress.label == "acme/rocket"
     assert progress.entered and progress.exited
     assert {event.stage for event in progress.events} >= {"repo", "commits"}
+
+
+def test_analyze_html_shows_progress_on_terminal(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    tmp_path: Path,
+    fake_progress: list[_FakeProgress],
+) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(
+        app, ["analyze", "acme/rocket", "-f", "html", "-o", str(tmp_path / "r.html")]
+    )
+
+    assert result.exit_code == 0, result.output
+    [progress] = fake_progress
+    assert progress.entered and progress.exited
 
 
 def test_analyze_json_shows_no_progress(
@@ -618,6 +827,21 @@ def test_compare_requires_two_valid_repos(repos: list[str]) -> None:
     result = runner.invoke(app, ["compare", *repos])
 
     assert result.exit_code == 2
+
+
+def test_compare_rejects_html_format(
+    respx_mock: respx.MockRouter, cache_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    result = runner.invoke(app, ["compare", "acme/rocket", "acme/rocket", "--format", "html"])
+
+    assert result.exit_code == 2
+    assert "'html' is not one of" in _flat(result.stderr)
+    assert "Traceback" not in result.output
+    assert result.stdout == ""
+    assert not respx_mock.calls  # rejected before any request
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_compare_json(respx_mock: respx.MockRouter, cache_path: Path) -> None:

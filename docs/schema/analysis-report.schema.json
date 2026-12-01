@@ -104,6 +104,39 @@
       "title": "BusFactor",
       "type": "object"
     },
+    "CommitAuthorDistribution": {
+      "additionalProperties": false,
+      "description": "Non-bot commits per author: the most prolific authors plus an \"others\" remainder.",
+      "properties": {
+        "top": {
+          "items": {
+            "$ref": "#/$defs/AuthorShare"
+          },
+          "title": "Top",
+          "type": "array"
+        },
+        "other_authors": {
+          "title": "Other Authors",
+          "type": "integer"
+        },
+        "other_commits": {
+          "title": "Other Commits",
+          "type": "integer"
+        },
+        "total_commits": {
+          "title": "Total Commits",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "top",
+        "other_authors",
+        "other_commits",
+        "total_commits"
+      ],
+      "title": "CommitAuthorDistribution",
+      "type": "object"
+    },
     "DataCounts": {
       "additionalProperties": false,
       "description": "How much raw data the analysis is based on.",
@@ -154,6 +187,36 @@
         "response_sample_size"
       ],
       "title": "DataCounts",
+      "type": "object"
+    },
+    "Distributions": {
+      "additionalProperties": false,
+      "description": "Distribution data behind the report charts (fixed buckets, so always the same shape).",
+      "properties": {
+        "pr_merge_time": {
+          "items": {
+            "$ref": "#/$defs/HistogramBucket"
+          },
+          "title": "Pr Merge Time",
+          "type": "array"
+        },
+        "open_issue_age": {
+          "items": {
+            "$ref": "#/$defs/HistogramBucket"
+          },
+          "title": "Open Issue Age",
+          "type": "array"
+        },
+        "commit_authors": {
+          "$ref": "#/$defs/CommitAuthorDistribution"
+        }
+      },
+      "required": [
+        "pr_merge_time",
+        "open_issue_age",
+        "commit_authors"
+      ],
+      "title": "Distributions",
       "type": "object"
     },
     "DurationStats": {
@@ -288,9 +351,46 @@
       "title": "HealthScore",
       "type": "object"
     },
+    "HistogramBucket": {
+      "additionalProperties": false,
+      "description": "Number of items whose value falls in the half-open range ``[lower_hours, upper_hours)``.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "lower_hours": {
+          "title": "Lower Hours",
+          "type": "number"
+        },
+        "upper_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Upper Hours"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "lower_hours",
+        "upper_hours",
+        "count"
+      ],
+      "title": "HistogramBucket",
+      "type": "object"
+    },
     "IssueRatio": {
       "additionalProperties": false,
-      "description": "Issues opened vs. closed in the window.",
+      "description": "Non-bot issues opened vs. closed in the window.",
       "properties": {
         "opened": {
           "title": "Opened",
@@ -565,6 +665,9 @@
         },
         "new_contributors": {
           "$ref": "#/$defs/NewContributors"
+        },
+        "distributions": {
+          "$ref": "#/$defs/Distributions"
         }
       },
       "required": [
@@ -580,7 +683,8 @@
         "issue_first_response",
         "issue_ratio",
         "release_cadence",
-        "new_contributors"
+        "new_contributors",
+        "distributions"
       ],
       "title": "RepoMetrics",
       "type": "object"
