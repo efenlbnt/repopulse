@@ -6,7 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from repopulse.config import get_settings
+# Typer and Rich decide at import / console-creation time whether to emit ANSI colors, and
+# they force them on when GITHUB_ACTIONS / FORCE_COLOR / PY_COLORS is set. Disable that
+# before the CLI is imported so CLI test output is plain text locally, in CI and in
+# developer shells that force colors.
+os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
+for _name in ("FORCE_COLOR", "PY_COLORS", "CLICOLOR_FORCE", "TTY_COMPATIBLE"):
+    os.environ.pop(_name, None)
+
+from repopulse.config import get_settings  # noqa: E402 - must follow the env setup above
 
 _ISOLATED_ENV_VARS = ("GITHUB_TOKEN", "ANTHROPIC_API_KEY")
 
