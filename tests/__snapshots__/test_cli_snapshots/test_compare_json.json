@@ -1,6 +1,7 @@
 {
   "reports": [
     {
+      "ai_summary": null,
       "data": {
         "commits": 3,
         "contributors": 5,
@@ -326,6 +327,7 @@
       }
     },
     {
+      "ai_summary": null,
       "data": {
         "commits": 3,
         "contributors": 5,

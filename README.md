@@ -1,6 +1,6 @@
 # RepoPulse
 
-**Measure the pulse of any GitHub repository: activity metrics and a 0–100 health score in your terminal or as a single-file HTML report, with AI summaries and an HTTP API on the roadmap.**
+**Measure the pulse of any GitHub repository: activity metrics and a 0–100 health score in your terminal or as a single-file HTML report, with an optional AI summary written by Claude.**
 
 [![CI](https://github.com/efenlbnt/repopulse/actions/workflows/ci.yml/badge.svg)](https://github.com/efenlbnt/repopulse/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
@@ -16,8 +16,9 @@ uv run repopulse analyze fastapi/fastapi
 
 > **Status: CLI usable.**
 > `analyze`, `compare` and `cache` work end-to-end against the GitHub API;
-> `analyze --format html` writes an interactive HTML report.
-> The AI summary, FastAPI service, Docker image and PyPI
+> `analyze --format html` writes an interactive HTML report;
+> with `ANTHROPIC_API_KEY` set, `analyze` adds an AI summary.
+> The FastAPI service, Docker image and PyPI
 > release are planned (see [Roadmap](#roadmap)).
 
 ## Features
@@ -32,10 +33,10 @@ uv run repopulse analyze fastapi/fastapi
 - **Async GitHub client** (httpx): pagination, concurrent requests, waits on rate limits.
 - **SQLite + ETag cache**: repeat runs revalidate with conditional requests; `304 Not Modified` responses do not count against the rate limit. A second run on `fastapi/fastapi` went from 13.6 s to 0.13 s.
 - **Stable JSON contract**: [`docs/schema/analysis-report.schema.json`](docs/schema/analysis-report.schema.json) (`schema_version: 1`).
+- **AI summary (optional)**: with `ANTHROPIC_API_KEY` set, `analyze` sends the computed metrics (not raw commits, PRs or issues) to Claude and gets back an overview, strengths, risks and recommendations. It appears as a panel in the terminal, a card in the HTML report and the `ai_summary` field in JSON. The response is validated against a schema (structured outputs) and the prompt is versioned ([`src/repopulse/ai/prompts.py`](src/repopulse/ai/prompts.py), `PROMPT_VERSION`). If the API call fails (error, rate limit, refusal), the analysis still completes and `AI summary skipped: <reason>` is written to stderr.
 
 **Planned**
 
-- Optional AI summary written by Claude; skipped when no API key is set (step 06).
 - FastAPI service exposing the same analysis (step 07).
 - Docker image and live demo (step 08).
 - PyPI release (step 09).
@@ -78,6 +79,9 @@ uv run repopulse analyze fastapi/fastapi --format html -o report.html --open
 uv run repopulse analyze fastapi/fastapi --sample-size 50
 uv run repopulse analyze fastapi/fastapi --no-cache
 
+# Skip the AI summary for this run
+uv run repopulse analyze fastapi/fastapi --no-ai
+
 # Compare two repositories
 uv run repopulse compare fastapi/fastapi pallets/flask --since 30d
 
@@ -91,6 +95,10 @@ uv run repopulse cache clear
 ![RepoPulse HTML report for fastapi/fastapi: health card and charts](docs/media/html-report.png)
 
 Example report generated from fastapi/fastapi: [`docs/example-report.html`](docs/example-report.html). GitHub shows HTML files as source, so download it and open it in a browser.
+
+The AI summary is only written when `ANTHROPIC_API_KEY` is set; without it the summary is skipped silently. `compare` never writes one.
+
+**Privacy and cost:** the AI summary sends the analyzed metrics and public repository details (name, description, stars, license, …) to the Anthropic API; contributor logins and the GitHub token are not sent. Every `analyze` run with a key makes one billable API request (the SDK retries once on transient errors). Turn it off with `--no-ai` or by leaving `ANTHROPIC_API_KEY` empty.
 
 Run `uv run repopulse <command> --help` for all options.
 
@@ -118,8 +126,10 @@ Settings are read from environment variables or a local `.env` file (see [`.env.
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
 | `GITHUB_TOKEN` | No (recommended) | — | GitHub token; raises the API rate limit from 60 to 5000 requests/hour and enables the response-time sample. |
-| `ANTHROPIC_API_KEY` | No | — | Reserved for the planned AI summary. Without it, the tool works fully. |
-| `REPOPULSE_AI_MODEL` | No | `claude-sonnet-5-5` | Claude model for the planned AI summary. |
+| `ANTHROPIC_API_KEY` | No | — | Enables the AI summary. Without it, the tool works fully and the summary is skipped. |
+| `REPOPULSE_AI_MODEL` | No | `claude-opus-5-5` | Claude model that writes the AI summary. |
+| `REPOPULSE_AI_MAX_TOKENS` | No | `16000` | Response limit for the AI summary (the model's thinking counts towards it). |
+| `REPOPULSE_AI_TIMEOUT_SECONDS` | No | `120` | Timeout per Anthropic API attempt. |
 | `REPOPULSE_CACHE_PATH` | No | `~/.cache/repopulse/cache.sqlite3` | Location of the SQLite cache. |
 | `REPOPULSE_CACHE_TTL_SECONDS` | No | `3600` | Serve cached API responses without revalidation for this long. |
 | `REPOPULSE_DEFAULT_SINCE_DAYS` | No | `90` | Default analysis window when `--since` is omitted. |
@@ -148,13 +158,14 @@ CI runs lint, format check, type-check and tests on Python 3.12 and 3.13, and bu
 | [Typer](https://typer.tiangolo.com/) + [Rich](https://rich.readthedocs.io/) | Type-hint-driven CLI with readable terminal output. |
 | [httpx](https://www.python-httpx.org/) (async) | Concurrent GitHub API requests, easy to mock in tests with respx. |
 | [Jinja2](https://jinja.palletsprojects.com/) + [Plotly.js](https://plotly.com/javascript/) | HTML report as a single file: an autoescaped template with the plotly.js bundle embedded, so it opens offline. |
+| [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python) | Official Claude API client with structured outputs, retries and typed errors for the optional AI summary. |
 | SQLite (stdlib) | Zero-dependency local cache for ETag-based conditional requests. |
 | [Pydantic v2](https://docs.pydantic.dev/) + pydantic-settings | Validated models and settings loaded from the environment. |
 | [pytest](https://docs.pytest.org/) + pytest-socket + respx + syrupy | Tests run fully offline: HTTP is mocked, any real network call fails the test, and JSON / terminal output is pinned with snapshots. |
 | [Ruff](https://docs.astral.sh/ruff/) + [mypy --strict](https://mypy.readthedocs.io/) | One fast linter/formatter and full static typing. |
 | GitHub Actions | CI on pushes to `main` and on pull requests. |
 
-Planned additions: Anthropic SDK (AI summary), FastAPI + Uvicorn (web API), Docker.
+Planned additions: FastAPI + Uvicorn (web API), Docker.
 
 ## Roadmap
 
@@ -163,7 +174,7 @@ Planned additions: Anthropic SDK (AI summary), FastAPI + Uvicorn (web API), Dock
 - [x] 03. Metrics engine
 - [x] 04. CLI experience
 - [x] 05. Interactive HTML report
-- [ ] 06. AI-powered summary
+- [x] 06. AI-powered summary
 - [ ] 07. FastAPI service
 - [ ] 08. Docker and live demo
 - [ ] 09. Tests, README and PyPI release

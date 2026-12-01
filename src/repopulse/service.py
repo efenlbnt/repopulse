@@ -106,12 +106,20 @@ async def analyze_repository(
     on_rate_limit_wait: RateLimitWaitCallback | None = None,
     on_progress: ProgressCallback | None = None,
     clock: Callable[[], datetime] | None = None,
+    no_ai: bool = False,
+    on_ai_start: Callable[[], None] | None = None,
+    on_ai_error: Callable[[str], None] | None = None,
 ) -> AnalysisReport:
     """Fetch ``owner/repo`` and build its :class:`AnalysisReport`.
 
     Parameters are those of :func:`fetch_repository`. Health weights come from
     ``settings.health_weights``; ``generated_at`` is ``clock()`` (or now, UTC) and
     ``elapsed_seconds`` is the wall time of the fetch.
+
+    When an Anthropic API key is configured and ``no_ai`` is false, an AI summary is added
+    as ``ai_summary``: ``on_ai_start()`` is called right before the request, and if it
+    fails the report is returned without a summary and ``on_ai_error(reason)`` gets the
+    user-facing reason. Without a key the summary is skipped silently.
     """
     started = time.perf_counter()
     result = await fetch_repository(
@@ -128,7 +136,7 @@ async def analyze_repository(
     )
     elapsed = time.perf_counter() - started
     limit = result.rate_limit
-    return build_report(
+    report = build_report(
         result.snapshot,
         tool_version=__version__,
         generated_at=clock() if clock is not None else datetime.now(UTC),
@@ -139,6 +147,20 @@ async def analyze_repository(
         rate_limit_remaining=limit.remaining if limit is not None else None,
         rate_limit_limit=limit.limit if limit is not None else None,
     )
+    if no_ai or not settings.ai_enabled:
+        return report
+    # Imported lazily: the Anthropic SDK adds about a second to every CLI start-up.
+    from repopulse.ai.summarizer import AISummaryError, summarize
+
+    if on_ai_start is not None:
+        on_ai_start()
+    try:
+        summary = await summarize(report, settings)
+    except AISummaryError as exc:
+        if on_ai_error is not None:
+            on_ai_error(str(exc))
+        return report
+    return report.model_copy(update={"ai_summary": summary})
 
 
 async def analyze_repositories(
@@ -155,7 +177,7 @@ async def analyze_repositories(
     """Analyze several ``(owner, repo)`` pairs concurrently; reports keep the input order.
 
     Each analysis opens its own cache connection (SQLite WAL + busy timeout make that
-    safe). The first GitHub failure propagates.
+    safe). The first GitHub failure propagates. No AI summaries are written.
     """
     return list(
         await asyncio.gather(
@@ -170,6 +192,7 @@ async def analyze_repositories(
                     response_sample_size=response_sample_size,
                     on_rate_limit_wait=on_rate_limit_wait,
                     clock=clock,
+                    no_ai=True,
                 )
                 for owner, repo in repos
             )

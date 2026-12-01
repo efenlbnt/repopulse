@@ -154,10 +154,11 @@ def test_analyze_json_round_trips_and_matches_schema(respx_mock: respx.MockRoute
     data = json.loads(stdout)
     assert data["schema_version"] == SCHEMA_VERSION == 1
     # Top-level keys are exactly the schema's properties, all required ones included.
-    # (``schema_version`` has a default, so Pydantic does not list it under ``required``.)
+    # (``schema_version`` and ``ai_summary`` have defaults, so Pydantic does not list them
+    # under ``required``.)
     assert set(data) == set(schema["properties"])
     assert set(schema["required"]) <= set(data)
-    assert set(data) - set(schema["required"]) == {"schema_version"}
+    assert set(data) - set(schema["required"]) == {"schema_version", "ai_summary"}
     report = AnalysisReport.model_validate_json(stdout)
     assert json.loads(report.model_dump_json()) == data
 

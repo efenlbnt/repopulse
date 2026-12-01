@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="repopulse 0.0.0">
+<title>acme/rocket · RepoPulse report</title>
+<script>
+(function () {
+  try {
+    var theme = localStorage.getItem("repopulse-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
+  } catch (e) {}
+})();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f8fa; --card: #ffffff; --fg: #1f2328; --muted: #59636e;
+  --border: #d1d9e0; --grid: #e6eaef; --track: #eef1f4;
+  --grade-good: #1a7f37; --grade-fair: #9a6700; --grade-poor: #cf222e; --warn: #9a6700;
+  --c-commits: #0969da; --c-commits-fill: rgba(9, 105, 218, 0.15);
+  --c-authors: #8250df; --c-dim: #ddd0f7; --c-prs: #1b7c83; --c-issues: #bc4c00;
+}
+/* The dark palette is repeated below for the explicit toggle: keep both blocks identical. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #9198a1;
+    --border: #30363d; --grid: #262c36; --track: #21262d;
+    --grade-good: #3fb950; --grade-fair: #d29922; --grade-poor: #f85149; --warn: #d29922;
+    --c-commits: #4493f8; --c-commits-fill: rgba(68, 147, 248, 0.2);
+    --c-authors: #ab7df8; --c-dim: #3b2d5c; --c-prs: #39c5cf; --c-issues: #f0883e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #9198a1;
+  --border: #30363d; --grid: #262c36; --track: #21262d;
+  --grade-good: #3fb950; --grade-fair: #d29922; --grade-poor: #f85149; --warn: #d29922;
+  --c-commits: #4493f8; --c-commits-fill: rgba(68, 147, 248, 0.2);
+  --c-authors: #ab7df8; --c-dim: #3b2d5c; --c-prs: #39c5cf; --c-issues: #f0883e;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+a { color: var(--c-commits); }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+h1 { font-size: 1.6rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.1rem; }
+p { margin: 0; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin-bottom: 16px; min-width: 0;
+}
+.muted, .note { color: var(--muted); }
+.note { font-size: 0.85rem; margin-top: 2px; }
+header .title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.theme-toggle {
+  flex: none; margin-top: 2px; padding: 4px 10px; font: inherit; font-size: 0.85rem;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--muted); }
+.theme-toggle:focus-visible { outline: 2px solid var(--c-commits); outline-offset: 2px; }
+header .description { margin-top: 6px; font-style: italic; }
+header .facts { margin-top: 6px; }
+header .meta { margin-top: 4px; font-size: 0.85rem; }
+.warning { color: var(--warn); font-weight: 600; margin-top: 6px; }
+.grade-A, .grade-B { --grade: var(--grade-good); }
+.grade-C { --grade: var(--grade-fair); }
+.grade-D, .grade-F { --grade: var(--grade-poor); }
+.score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 10px 0 6px; }
+.score .value { font-size: 2.6rem; font-weight: 700; color: var(--grade); }
+.score .grade { font-size: 1.3rem; font-weight: 700; color: var(--grade); }
+.bar { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--grade); }
+.gauge { height: 12px; border-radius: 6px; margin-bottom: 14px; }
+.components { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.component .line { display: flex; justify-content: space-between; gap: 8px; }
+.component .label { font-weight: 600; }
+.component .points { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.component .bar { margin: 4px 0; }
+.component .detail { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.component.unmeasured .label, .component.unmeasured .points { color: var(--muted); }
+.charts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); margin-bottom: 16px; }
+.charts .card { margin-bottom: 0; }
+.chart { width: 100%; min-height: 280px; margin-top: 8px; }
+.empty { display: flex; align-items: center; justify-content: center; min-height: 160px;
+  margin-top: 8px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted);
+  text-align: center; padding: 12px; }
+#ai-summary .overview { margin-top: 10px; overflow-wrap: anywhere; }
+.ai-lists { display: grid; gap: 12px 24px; margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.ai-lists h3 { font-size: 0.95rem; }
+.ai-strengths h3 { color: var(--grade-good); }
+.ai-risks h3 { color: var(--warn); }
+.ai-recommendations h3 { color: var(--c-commits); }
+.ai-lists ul { margin: 4px 0 0; padding-left: 1.2em; }
+.ai-lists li { overflow-wrap: anywhere; }
+.ai-lists li + li { margin-top: 4px; }
+#ai-summary .generated { margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th[scope="rowgroup"] { padding-top: 14px; color: var(--c-commits); font-size: 0.95rem; }
+td.value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+td.details { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+footer { font-size: 0.85rem; color: var(--muted); padding: 0 4px 24px; }
+footer p + p { margin-top: 4px; }
+@media (max-width: 480px) {
+  main { padding: 10px; }
+  .card { padding: 12px; }
+  thead { display: none; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--grid); }
+  th, td { padding: 4px 2px; border-bottom: 0; }
+  td.details { grid-column: 1 / -1; padding-top: 0; }
+}
+@media print {
+  .theme-toggle { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<header class="card" aria-labelledby="repo-title">
+  <div class="title">
+    <h1 id="repo-title"><a href="https://github.com/acme/rocket">acme/rocket</a></h1>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Theme: system">Theme: system</button>
+  </div>
+  <p class="description">Rockets &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; &amp; friends</p>
+  <p class="facts">★ 12,345 stars · 678 forks · Python · MIT · branch main</p>
+  <p class="meta muted">Window 2026-09-02 → 2026-12-01 (90 days) · generated <time datetime="2026-12-01T00:00:00+00:00">2026-12-01 00:00 UTC</time> · repopulse 0.0.0</p>
+</header>
+
+<section class="card grade-B" id="health" aria-labelledby="health-title">
+  <h2 id="health-title">Health</h2>
+  <div class="score">
+    <span class="value">71<span class="muted" style="font-size:1rem;font-weight:400">/100</span></span>
+    <span class="grade">Grade B</span>
+  </div>
+  <div class="bar gauge" role="img" aria-label="Health score 71 of 100"><span style="width: 71%"></span></div>
+  <ul class="components">
+    <li class="component grade-C">
+      <div class="line"><span class="label">Commit activity</span><span class="points">62 · weight 20</span></div>
+      <div class="bar"><span style="width: 61.7%"></span></div>
+      <div class="detail">2.3 commits/week (30 over 12.9 weeks)</div>
+    </li>
+    <li class="component grade-B">
+      <div class="line"><span class="label">Bus factor</span><span class="points">75 · weight 15</span></div>
+      <div class="bar"><span style="width: 75.0%"></span></div>
+      <div class="detail">bus factor 3 (29 human commits)</div>
+    </li>
+    <li class="component grade-A">
+      <div class="line"><span class="label">Active contributors</span><span class="points">100 · weight 10</span></div>
+      <div class="bar"><span style="width: 100.0%"></span></div>
+      <div class="detail">13 active contributors</div>
+    </li>
+    <li class="component grade-A">
+      <div class="line"><span class="label">PR merge time</span><span class="points">95 · weight 15</span></div>
+      <div class="bar"><span style="width: 95.2%"></span></div>
+      <div class="detail">median 1.7d to merge (n=4, 1 pending)</div>
+    </li>
+    <li class="component grade-C">
+      <div class="line"><span class="label">PR review wait</span><span class="points">67 · weight 10</span></div>
+      <div class="bar"><span style="width: 66.7%"></span></div>
+      <div class="detail">median 30m to first review (n=2, 1 waiting)</div>
+    </li>
+    <li class="component grade-D">
+      <div class="line"><span class="label">Issue first response</span><span class="points">50 · weight 15</span></div>
+      <div class="bar"><span style="width: 50.0%"></span></div>
+      <div class="detail">median 3.0h to first response (n=1, 1 waiting)</div>
+    </li>
+    <li class="component grade-D">
+      <div class="line"><span class="label">Issue close rate</span><span class="points">40 · weight 5</span></div>
+      <div class="bar"><span style="width: 40.0%"></span></div>
+      <div class="detail">close rate 0.40 (2 closed / 5 opened)</div>
+    </li>
+    <li class="component grade-C">
+      <div class="line"><span class="label">Release cadence</span><span class="points">68 · weight 10</span></div>
+      <div class="bar"><span style="width: 67.6%"></span></div>
+      <div class="detail">0.68 releases/month (2, latest v1.1.0)</div>
+    </li>
+  </ul>
+</section>
+
+<section class="card" id="ai-summary" aria-labelledby="ai-summary-title">
+  <h2 id="ai-summary-title">AI summary</h2>
+  <p class="note">AI-generated, may be inaccurate: written by a language model from the metrics in this report, not measured.</p>
+  <p class="overview">An active project with fast reviews, carried by a small core team.</p>
+  <div class="ai-lists">
+    <div class="ai-strengths">
+      <h3>Strengths</h3>
+      <ul>
+        <li>Pull requests are reviewed within an hour</li>
+        <li>Two releases in the window</li>
+      </ul>
+    </div>
+    <div class="ai-risks">
+      <h3>Risks</h3>
+      <ul>
+        <li>Three authors make half of the commits</li>
+        <li>Most sampled issues got no reply</li>
+      </ul>
+    </div>
+    <div class="ai-recommendations">
+      <h3>Recommendations</h3>
+      <ul>
+        <li>Grow the reviewer pool</li>
+        <li>Triage new issues weekly</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note generated">Generated by claude-test-1 · prompt v7</p>
+</section>
+
+<div class="charts">
+  <section class="card" aria-labelledby="chart-commits-title">
+    <h2 id="chart-commits-title">Commit activity</h2>
+    <p class="note">30 commits in the window, per ISO week (2.3/week on average)</p>
+    <div class="chart" id="chart-commits" role="img" aria-label="Commits per week: 30 commits over 14 weeks, peak 3 in the week of Sep 07, 2026"></div>
+  </section>
+  <section class="card" aria-labelledby="chart-authors-title">
+    <h2 id="chart-authors-title">Contributors</h2>
+    <p class="note">Share of 29 non-bot commits in the window. Highlighted: 3 authors who made at least 50% of the commits (bus factor 3)</p>
+    <div class="chart" id="chart-authors" role="img" aria-label="Commits per author: alice 8 (28%), bob 5 (17%), &lt;img src=x onerror=alert(1)&gt; 4 (14%), a-very-long-login-name-indeed 3 (10%), dev0 1 (3%), dev1 1 (3%), dev2 1 (3%), dev3 1 (3%), dev4 1 (3%), dev5 1 (3%), Others (3 authors) 3 (10%); bus factor 3"></div>
+  </section>
+  <section class="card" aria-labelledby="chart-pr-merge-title">
+    <h2 id="chart-pr-merge-title">Time to merge</h2>
+    <p class="note">4 merged pull requests (non-bot), median 1.7d</p>
+    <div class="chart" id="chart-pr-merge" role="img" aria-label="Histogram of time to merge, PRs per bucket: &lt;1h 1, 1-4h 0, 4-24h 1, 1-3d 0, 3-7d 2, 7-30d 0, 30d+ 0; median 1.7d; p90 3.3d"></div>
+  </section>
+  <section class="card" aria-labelledby="chart-issue-age-title">
+    <h2 id="chart-issue-age-title">Open issue age</h2>
+    <p class="note">3 non-bot issues opened in the window and still open, by age at the end of the window (ages are capped at the window length)</p>
+    <div class="chart" id="chart-issue-age" role="img" aria-label="Histogram of open issue age, issues per bucket: &lt;1d 1, 1-7d 1, 7-30d 0, 30-90d 1, 90d+ 0"></div>
+  </section>
+</div>
+
+<section class="card" id="metrics" aria-labelledby="metrics-title">
+  <h2 id="metrics-title">Metrics</h2>
+  <table>
+    <thead><tr><th scope="col">Metric</th><th scope="col" style="text-align:right">Value</th><th scope="col">Details</th></tr></thead>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">Activity</th></tr>
+      <tr><td>Commits</td><td class="value">30</td><td class="details">2.3/week over 12.9 weeks</td></tr>
+      <tr><td>Weekly trend</td><td class="value">▆█▆█▆▆█▆▆█▆▆▆▁</td><td class="details">Aug 31 → Nov 30 · peak 3/week</td></tr>
+    </tbody>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">People</th></tr>
+      <tr><td>Active contributors</td><td class="value">13</td><td class="details">non-bot commit authors</td></tr>
+      <tr><td>Bus factor</td><td class="value">3</td><td class="details">alice 28% · bob 17% · &lt;img src=x onerror=alert(1)&gt; 14%</td></tr>
+      <tr><td>New contributors</td><td class="value">0%</td><td class="details">0 of 13 active are first-time</td></tr>
+    </tbody>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">Pull requests</th></tr>
+      <tr><td>Time to merge</td><td class="value">1.7d</td><td class="details">p90 3.3d · 4 merged · 1 open</td></tr>
+      <tr><td>First review wait</td><td class="value">30m</td><td class="details">p90 42m · sample 3: 2 reviewed, 1 waiting</td></tr>
+    </tbody>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">Issues</th></tr>
+      <tr><td>Opened / closed</td><td class="value">5 / 2</td><td class="details">3 still open · close rate 40%</td></tr>
+      <tr><td>First response</td><td class="value">3.0h</td><td class="details">p90 3.0h · sample 3: 1 answered, 1 waiting, 1 closed without reply</td></tr>
+    </tbody>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">Releases</th></tr>
+      <tr><td>Releases</td><td class="value">2</td><td class="details">0.68/month · median 42.0d apart</td></tr>
+      <tr><td>Latest</td><td class="value">v1.1.0</td><td class="details">published 2026-11-01</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <p>Fetched in 1.5s · cache on · API 4,870/5,000 left</p>
+  <p>Generated by RepoPulse 0.0.0 · charts by plotly.js (MIT)</p>
+</footer>
+</main>
+<script>/* plotly-basic.min.js (vendored bundle, omitted from the snapshot) */</script>
+<script>
+(function () {
+  "use strict";
+  var charts = [{"empty": null, "figure": {"color": "--c-commits", "data": [{"fill": "tozeroy", "fillcolor": "--c-commits-fill", "hovertemplate": "Week of %{x|%b %d, %Y}\u003cbr\u003e%{y} commits\u003cextra\u003e\u003c/extra\u003e", "mode": "lines+markers", "type": "scatter", "x": ["2026-08-31", "2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"], "y": [2, 3, 2, 3, 2, 2, 3, 2, 2, 3, 2, 2, 2, 0]}], "layout": {"xaxis": {"type": "date"}, "yaxis": {"rangemode": "tozero", "title": {"text": "Commits"}}}}, "id": "chart-commits", "note": "30 commits in the window, per ISO week (2.3/week on average)", "summary": "Commits per week: 30 commits over 14 weeks, peak 3 in the week of Sep 07, 2026", "title": "Commit activity"}, {"empty": null, "figure": {"data": [{"customdata": ["alice", "bob", "\u0026lt;img src=x onerror=alert(1)\u0026gt;", "a-very-long-login-name-indeed", "dev0", "dev1", "dev2", "dev3", "dev4", "dev5", "Others (3 authors)"], "hovertemplate": "%{customdata}\u003cbr\u003e%{x} commits (%{text})\u003cextra\u003e\u003c/extra\u003e", "insidetextfont": {"color": ["#ffffff", "#ffffff", "#ffffff", "--fg", "--fg", "--fg", "--fg", "--fg", "--fg", "--fg", "--card"]}, "marker": {"color": ["--c-authors", "--c-authors", "--c-authors", "--c-dim", "--c-dim", "--c-dim", "--c-dim", "--c-dim", "--c-dim", "--c-dim", "--muted"]}, "orientation": "h", "text": ["28%", "17%", "14%", "10%", "3%", "3%", "3%", "3%", "3%", "3%", "10%"], "textposition": "auto", "type": "bar", "x": [8, 5, 4, 3, 1, 1, 1, 1, 1, 1, 3], "y": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}], "layout": {"height": 346, "xaxis": {"rangemode": "tozero", "title": {"text": "Commits"}}, "yaxis": {"autorange": "reversed", "showgrid": false, "ticktext": ["alice", "bob", "\u0026lt;img src=x onerror=\u2026", "a-very-long-login-n\u2026", "dev0", "dev1", "dev2", "dev3", "dev4", "dev5", "Others (3 authors)"], "tickvals": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}}}, "id": "chart-authors", "note": "Share of 29 non-bot commits in the window. Highlighted: 3 authors who made at least 50% of the commits (bus factor 3)", "summary": "Commits per author: alice 8 (28%), bob 5 (17%), \u003cimg src=x onerror=alert(1)\u003e 4 (14%), a-very-long-login-name-indeed 3 (10%), dev0 1 (3%), dev1 1 (3%), dev2 1 (3%), dev3 1 (3%), dev4 1 (3%), dev5 1 (3%), Others (3 authors) 3 (10%); bus factor 3", "title": "Contributors"}, {"empty": null, "figure": {"color": "--c-prs", "data": [{"hovertemplate": "%{x}: %{y} PRs\u003cextra\u003e\u003c/extra\u003e", "type": "bar", "x": ["\u003c1h", "1-4h", "4-24h", "1-3d", "3-7d", "7-30d", "30d+"], "y": [1, 0, 1, 0, 2, 0, 0]}], "layout": {"annotations": [{"font": {"color": "--fg", "size": 11}, "showarrow": false, "text": "median 1.7d", "x": 2.8604166666666666, "xanchor": "left", "xref": "x", "y": 1, "yanchor": "bottom", "yref": "paper", "yshift": 2}, {"font": {"color": "--fg", "size": 11}, "showarrow": false, "text": "p90 3.3d", "x": 3.573958333333333, "xanchor": "right", "xref": "x", "y": 1, "yanchor": "bottom", "yref": "paper", "yshift": 20}], "margin": {"t": 44}, "shapes": [{"line": {"color": "--fg", "dash": "dash", "width": 1.5}, "type": "line", "x0": 2.8604166666666666, "x1": 2.8604166666666666, "xref": "x", "y0": 0, "y1": 1, "yref": "paper"}, {"line": {"color": "--fg", "dash": "dot", "width": 1.5}, "type": "line", "x0": 3.573958333333333, "x1": 3.573958333333333, "xref": "x", "y0": 0, "y1": 1, "yref": "paper"}], "xaxis": {"type": "category"}, "yaxis": {"rangemode": "tozero", "title": {"text": "Pull requests"}}}}, "id": "chart-pr-merge", "note": "4 merged pull requests (non-bot), median 1.7d", "summary": "Histogram of time to merge, PRs per bucket: \u003c1h 1, 1-4h 0, 4-24h 1, 1-3d 0, 3-7d 2, 7-30d 0, 30d+ 0; median 1.7d; p90 3.3d", "title": "Time to merge"}, {"empty": null, "figure": {"color": "--c-issues", "data": [{"hovertemplate": "%{x}: %{y} issues\u003cextra\u003e\u003c/extra\u003e", "type": "bar", "x": ["\u003c1d", "1-7d", "7-30d", "30-90d", "90d+"], "y": [1, 1, 0, 1, 0]}], "layout": {"xaxis": {"type": "category"}, "yaxis": {"rangemode": "tozero", "title": {"text": "Issues"}}}}, "id": "chart-issue-age", "note": "3 non-bot issues opened in the window and still open, by age at the end of the window (ages are capped at the window length)", "summary": "Histogram of open issue age, issues per bucket: \u003c1d 1, 1-7d 1, 7-30d 0, 30-90d 1, 90d+ 0", "title": "Open issue age"}];
+  var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  var style = getComputedStyle(document.documentElement);
+
+  function css(value) {
+    if (Array.isArray(value)) return value.map(css);
+    if (typeof value === "string" && value.indexOf("--") === 0) return style.getPropertyValue(value).trim();
+    return value;
+  }
+
+  function draw() {
+    style = getComputedStyle(document.documentElement);
+    var fg = css("--fg"), grid = css("--grid"), border = css("--border");
+    charts.forEach(function (chart) {
+      var figure = JSON.parse(JSON.stringify(chart.figure));
+      var color = css(figure.color || "--c-commits");
+      var data = figure.data.map(function (trace) {
+        trace.marker = trace.marker || {};
+        trace.marker.color = trace.marker.color ? css(trace.marker.color) : color;
+        if (trace.type === "scatter") {
+          trace.line = { color: color, width: 2 };
+          trace.fillcolor = css(trace.fillcolor);
+        } else {
+          trace.insidetextfont = { color: trace.insidetextfont ? css(trace.insidetextfont.color) : "#ffffff" };
+          trace.outsidetextfont = { color: fg };
+        }
+        return trace;
+      });
+      var layout = figure.layout;
+      (layout.shapes || []).forEach(function (shape) { shape.line.color = css(shape.line.color); });
+      (layout.annotations || []).forEach(function (note) { note.font.color = css(note.font.color); });
+      ["xaxis", "yaxis"].forEach(function (axis) {
+        layout[axis] = Object.assign(
+          { gridcolor: grid, linecolor: border, zerolinecolor: border, automargin: true, fixedrange: true },
+          layout[axis]
+        );
+      });
+      Object.assign(layout, {
+        font: { family: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif", color: fg, size: 12 },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        margin: Object.assign({ l: 8, r: 8, t: 8, b: 8 }, layout.margin),
+        height: layout.height || 280,
+        bargap: 0.2,
+        showlegend: false,
+        hoverlabel: { bgcolor: css("--card"), bordercolor: border, font: { color: fg } }
+      });
+      Plotly.react(chart.id, data, layout, { responsive: true, displaylogo: false, displayModeBar: false });
+    });
+  }
+
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  var themes = ["system", "light", "dark"];
+
+  function theme() {
+    var value = root.getAttribute("data-theme");
+    return value === "light" || value === "dark" ? value : "system";
+  }
+
+  function showTheme() {
+    var label = "Theme: " + theme();
+    toggle.textContent = label;
+    toggle.setAttribute("aria-label", label);
+  }
+
+  toggle.addEventListener("click", function () {
+    var next = themes[(themes.indexOf(theme()) + 1) % themes.length];
+    if (next === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", next);
+    try {
+      if (next === "system") localStorage.removeItem("repopulse-theme");
+      else localStorage.setItem("repopulse-theme", next);
+    } catch (e) {}
+    showTheme();
+    draw();
+  });
+
+  showTheme();
+  draw();
+  if (scheme.addEventListener) scheme.addEventListener("change", draw);
+})();
+</script>
+</body>
+</html>

@@ -20,8 +20,11 @@ from rich.console import Console
 from typer.testing import CliRunner
 
 from repopulse import __version__, cli, service
+from repopulse.ai import AISummary
+from repopulse.ai.summarizer import AISummaryError
 from repopulse.cache import SqliteCache
 from repopulse.cli import NEW_PAT_URL, app
+from repopulse.config import Settings
 from repopulse.github import GitHubError
 from repopulse.progress import ProgressCallback, ProgressEvent
 from repopulse.report import AnalysisReport, ComparisonReport
@@ -801,6 +804,121 @@ def test_analyze_rate_limited_with_token_has_no_token_hint(
     assert result.exit_code == 1
     assert "resets at 2100-01-01" in _flat(result.stderr)
     assert NEW_PAT_URL not in _flat(result.stderr)
+
+
+# --- analyze: AI summary -------------------------------------------------------------------
+
+AI_SUMMARY = AISummary(
+    overview="Healthy.",
+    strengths=["Fast reviews."],
+    risks=["Bus factor 1."],
+    recommendations=["Add a maintainer."],
+    model="claude-opus-5-5",
+    prompt_version="1",
+)
+
+
+@pytest.fixture
+def ai_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+
+
+@pytest.fixture
+def ai_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Replace the summarizer (imported lazily by the service) with a recording fake."""
+    calls: list[str] = []
+
+    async def fake_summarize(report: AnalysisReport, settings: Settings) -> AISummary:
+        calls.append(report.repo.full_name)
+        return AI_SUMMARY
+
+    monkeypatch.setattr("repopulse.ai.summarizer.summarize", fake_summarize)
+    return calls
+
+
+def test_analyze_json_contains_ai_summary(
+    respx_mock: respx.MockRouter, cache_path: Path, ai_key: None, ai_calls: list[str]
+) -> None:
+    mock_github(respx_mock)
+
+    report = _analyze_json()
+
+    assert report.ai_summary == AI_SUMMARY
+    assert ai_calls == ["acme/rocket"]
+
+
+def test_analyze_no_ai_skips_summary(
+    respx_mock: respx.MockRouter, cache_path: Path, ai_key: None, ai_calls: list[str]
+) -> None:
+    mock_github(respx_mock)
+
+    report = _analyze_json("--no-ai")
+
+    assert report.ai_summary is None
+    assert ai_calls == []
+
+
+def test_analyze_without_api_key_skips_ai_silently(
+    respx_mock: respx.MockRouter, cache_path: Path, ai_calls: list[str]
+) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--format", "json"])
+
+    assert result.exit_code == 0, result.output
+    assert AnalysisReport.model_validate_json(result.stdout).ai_summary is None
+    assert ai_calls == []
+    assert "AI summary" not in result.stderr
+    assert "ANTHROPIC_API_KEY" not in result.stderr
+
+
+@pytest.mark.parametrize("fmt", ["table", "json"])
+def test_analyze_ai_error_warns_and_exits_0(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    ai_key: None,
+    monkeypatch: pytest.MonkeyPatch,
+    fmt: str,
+) -> None:
+    mock_github(respx_mock)
+
+    async def failing_summarize(report: AnalysisReport, settings: Settings) -> AISummary:
+        raise AISummaryError("rate limited by the Anthropic API")
+
+    monkeypatch.setattr("repopulse.ai.summarizer.summarize", failing_summarize)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket", "--format", fmt])
+
+    assert result.exit_code == 0, result.output
+    assert "AI summary skipped: rate limited by the Anthropic API" in _flat(result.stderr)
+    if fmt == "json":
+        assert AnalysisReport.model_validate_json(result.stdout).ai_summary is None
+    else:
+        assert "acme/rocket" in result.stdout
+
+
+def test_analyze_on_terminal_ends_progress_before_ai_summary(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    ai_key: None,
+    fake_progress: list[_FakeProgress],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mock_github(respx_mock)
+    progress_done: list[bool] = []
+
+    async def fake_summarize(report: AnalysisReport, settings: Settings) -> AISummary:
+        progress_done.append(fake_progress[0].exited)
+        return AI_SUMMARY
+
+    monkeypatch.setattr("repopulse.ai.summarizer.summarize", fake_summarize)
+
+    result = runner.invoke(app, ["analyze", "acme/rocket"])
+
+    assert result.exit_code == 0, result.output
+    # Rich shows one live display at a time: the fetch progress must be gone already.
+    assert progress_done == [True]
+    assert "Writing AI summary" in result.stderr
 
 
 # --- JSON schema ---------------------------------------------------------------------------

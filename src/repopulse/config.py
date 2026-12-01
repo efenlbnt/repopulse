@@ -30,7 +30,11 @@ class Settings(BaseSettings):
         default=None,
         validation_alias="ANTHROPIC_API_KEY",
     )
-    ai_model: str = "claude-sonnet-5-5"
+    ai_model: str = "claude-opus-5-5"
+    ai_max_tokens: int = Field(default=16000, ge=1)
+    """Upper bound for the summary response; the model's thinking counts towards it too."""
+    ai_timeout_seconds: float = Field(default=120, gt=0)
+    """Per-attempt timeout of the Anthropic API request (the SDK retries once)."""
     cache_path: Path = Path.home() / ".cache" / "repopulse" / "cache.sqlite3"
     cache_ttl_seconds: int = Field(default=3600, ge=0)
     default_since_days: int = Field(default=90, ge=1)

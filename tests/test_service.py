@@ -9,10 +9,13 @@ import respx
 from pydantic import SecretStr
 
 from repopulse import __version__
+from repopulse.ai import AISummary
+from repopulse.ai.summarizer import AISummaryError
 from repopulse.config import Settings
 from repopulse.github import RepoNotFound
 from repopulse.metrics import HealthWeights
 from repopulse.progress import ProgressEvent
+from repopulse.report import AnalysisReport
 from repopulse.service import analyze_repositories, analyze_repository, fetch_repository
 from tests.fixtures.github_api import FIXED_NOW, SAMPLE_ROUTES, fixed_clock, mock_github
 
@@ -267,3 +270,150 @@ async def test_analyze_repositories_returns_reports_in_input_order(
         await analyze_repositories(
             [("acme", "rocket"), ("acme", "other")], settings=settings, clock=fixed_clock
         )
+
+
+# --- AI summary ----------------------------------------------------------------------------
+
+SUMMARY = AISummary(
+    overview="Healthy.",
+    strengths=["Fast reviews."],
+    risks=["Bus factor 1."],
+    recommendations=["Add a maintainer."],
+    model="claude-opus-5-5",
+    prompt_version="1",
+)
+
+
+@pytest.fixture
+def ai_settings(tmp_path: Path) -> Settings:
+    return Settings(
+        cache_path=tmp_path / "cache.sqlite3",
+        github_token=SecretStr("ghp_test"),
+        anthropic_api_key=SecretStr("sk-ant-test"),
+    )
+
+
+@pytest.fixture
+def ai_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[AnalysisReport, Settings]]:
+    """Replace the summarizer (looked up at call time by the service) with a recording fake."""
+    calls: list[tuple[AnalysisReport, Settings]] = []
+
+    async def fake_summarize(report: AnalysisReport, settings: Settings) -> AISummary:
+        calls.append((report, settings))
+        return SUMMARY
+
+    monkeypatch.setattr("repopulse.ai.summarizer.summarize", fake_summarize)
+    return calls
+
+
+async def test_analyze_repository_adds_ai_summary(
+    respx_mock: respx.MockRouter,
+    ai_settings: Settings,
+    ai_calls: list[tuple[AnalysisReport, Settings]],
+) -> None:
+    mock_github(respx_mock)
+    started: list[int] = []
+
+    report = await analyze_repository(
+        "acme",
+        "rocket",
+        settings=ai_settings,
+        clock=fixed_clock,
+        on_ai_start=lambda: started.append(len(ai_calls)),
+    )
+
+    assert report.ai_summary == SUMMARY
+    assert started == [0]  # announced before the request
+    [(summarized, settings)] = ai_calls
+    assert settings is ai_settings
+    assert summarized.ai_summary is None
+    assert summarized.model_dump(exclude={"ai_summary"}) == report.model_dump(
+        exclude={"ai_summary"}
+    )
+
+
+async def test_analyze_repository_without_api_key_skips_ai(
+    respx_mock: respx.MockRouter,
+    settings: Settings,
+    ai_calls: list[tuple[AnalysisReport, Settings]],
+) -> None:
+    mock_github(respx_mock)
+    events: list[str] = []
+
+    report = await analyze_repository(
+        "acme",
+        "rocket",
+        settings=settings,
+        clock=fixed_clock,
+        on_ai_start=lambda: events.append("start"),
+        on_ai_error=events.append,
+    )
+
+    assert report.ai_summary is None
+    assert ai_calls == []
+    assert events == []
+
+
+async def test_analyze_repository_no_ai_skips_ai(
+    respx_mock: respx.MockRouter,
+    ai_settings: Settings,
+    ai_calls: list[tuple[AnalysisReport, Settings]],
+) -> None:
+    mock_github(respx_mock)
+    events: list[str] = []
+
+    report = await analyze_repository(
+        "acme",
+        "rocket",
+        settings=ai_settings,
+        clock=fixed_clock,
+        no_ai=True,
+        on_ai_start=lambda: events.append("start"),
+    )
+
+    assert report.ai_summary is None
+    assert ai_calls == []
+    assert events == []
+
+
+@pytest.mark.parametrize("with_callback", [True, False])
+async def test_analyze_repository_ai_error_returns_report_without_summary(
+    respx_mock: respx.MockRouter,
+    ai_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    with_callback: bool,
+) -> None:
+    mock_github(respx_mock)
+
+    async def failing_summarize(report: AnalysisReport, settings: Settings) -> AISummary:
+        raise AISummaryError("rate limited by the Anthropic API")
+
+    monkeypatch.setattr("repopulse.ai.summarizer.summarize", failing_summarize)
+    errors: list[str] = []
+
+    report = await analyze_repository(
+        "acme",
+        "rocket",
+        settings=ai_settings,
+        clock=fixed_clock,
+        on_ai_error=errors.append if with_callback else None,
+    )
+
+    assert report.repo.full_name == "acme/rocket"
+    assert report.ai_summary is None
+    assert errors == (["rate limited by the Anthropic API"] if with_callback else [])
+
+
+async def test_analyze_repositories_never_writes_ai_summaries(
+    respx_mock: respx.MockRouter,
+    ai_settings: Settings,
+    ai_calls: list[tuple[AnalysisReport, Settings]],
+) -> None:
+    mock_github(respx_mock)
+
+    reports = await analyze_repositories(
+        [("acme", "rocket"), ("acme", "rocket")], settings=ai_settings, clock=fixed_clock
+    )
+
+    assert [r.ai_summary for r in reports] == [None, None]
+    assert ai_calls == []

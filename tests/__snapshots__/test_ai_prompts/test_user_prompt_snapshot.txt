@@ -1,0 +1,138 @@
+Metrics for acme/rocket:
+
+{
+  "repository": {
+    "name": "acme/rocket",
+    "description": "Rockets & friends",
+    "language": "Python",
+    "license": "MIT",
+    "stars": 12345,
+    "forks": 678,
+    "open_issues_and_prs": 4,
+    "created": "2020-01-01",
+    "last_push": "2026-12-01",
+    "archived": false
+  },
+  "window": {
+    "since": "2026-09-02",
+    "until": "2026-12-01",
+    "days": 90.0
+  },
+  "data_counts": {
+    "commits": 4,
+    "pull_requests": 2,
+    "merged_pull_requests": 1,
+    "issues": 2,
+    "contributors": 2,
+    "releases": 2,
+    "response_sample_size": 30
+  },
+  "health": {
+    "score": 57,
+    "grade": "C",
+    "measured_weight_share": 1.0,
+    "components": [
+      {
+        "name": "Commit activity",
+        "score": 9.3,
+        "weight": 20.0,
+        "detail": "0.3 commits/week (4 over 12.9 weeks)"
+      },
+      {
+        "name": "Bus factor",
+        "score": 20.0,
+        "weight": 15.0,
+        "detail": "bus factor 1 (4 human commits)"
+      },
+      {
+        "name": "Active contributors",
+        "score": 28.9,
+        "weight": 10.0,
+        "detail": "2 active contributors"
+      },
+      {
+        "name": "PR merge time",
+        "score": 100.0,
+        "weight": 15.0,
+        "detail": "median 5.2h to merge (n=1, 1 pending)"
+      },
+      {
+        "name": "PR review wait",
+        "score": 100.0,
+        "weight": 10.0,
+        "detail": "median 30m to first review (n=1)"
+      },
+      {
+        "name": "Issue first response",
+        "score": 100.0,
+        "weight": 15.0,
+        "detail": "median 3.0h to first response (n=1)"
+      },
+      {
+        "name": "Issue close rate",
+        "score": 50.0,
+        "weight": 5.0,
+        "detail": "close rate 0.50 (1 closed / 2 opened)"
+      },
+      {
+        "name": "Release cadence",
+        "score": 67.6,
+        "weight": 10.0,
+        "detail": "0.68 releases/month (2, latest v1.1.0)"
+      }
+    ]
+  },
+  "metrics": {
+    "commits": {
+      "total": 4,
+      "average_per_week": 0.3,
+      "busiest_week": 1,
+      "weeks_without_commits": 10,
+      "first_half_of_window": 3,
+      "second_half_of_window": 1
+    },
+    "active_contributors": 2,
+    "new_contributors": 0,
+    "bus_factor": {
+      "value": 1,
+      "top_author_commit_shares": [
+        0.75
+      ]
+    },
+    "pr_merge_time": {
+      "count": 1,
+      "median_hours": 5.2,
+      "p90_hours": 5.2,
+      "pending": 1
+    },
+    "pr_review_wait": {
+      "count": 1,
+      "median_hours": 0.5,
+      "p90_hours": 0.5,
+      "pending": 0,
+      "sample_size": 1,
+      "unanswered_closed": 0
+    },
+    "issue_first_response": {
+      "count": 1,
+      "median_hours": 3.0,
+      "p90_hours": 3.0,
+      "pending": 0,
+      "sample_size": 1,
+      "unanswered_closed": 0
+    },
+    "issues": {
+      "opened": 2,
+      "closed": 1,
+      "still_open": 1,
+      "close_rate": 0.5
+    },
+    "releases": {
+      "count": 2,
+      "per_month": 0.68,
+      "median_days_between": 42.0,
+      "latest_tag": "v1.1.0",
+      "latest_published": "2026-11-01"
+    }
+  }
+}
