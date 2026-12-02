@@ -12,7 +12,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 06 | AI destekli özet | ✅ Tamamlandı | 2026-12-01 | Opsiyonel Claude özeti (terminal paneli, HTML kartı, JSON `ai_summary`), `--no-ai`; 713 test, `ai/` %100; gerçek API denemesi sonraya |
 | 07 | FastAPI servisi | ✅ Tamamlandı | 2026-12-02 | `/metrics`, `/report`, `/jobs`, `/health`; 202+job, IP ve global rate limit, API'de AI yok; 760 test, kapsam %100 |
 | 08 | Docker ve canlı demo | ✅ Tamamlandı | 2026-12-02 | Dockerfile (uv, slim, non-root), compose (yalnız 127.0.0.1), GHCR ve Pages workflow'ları; CI'da imaj build + smoke test yeşil, GHCR `:main` yayınlandı; `docker compose up` kullanıcının Mac'inde (OrbStack) doğrulandı |
-| 09 | Testler, README ve PyPI yayını | ⏳ Bekliyor | | |
+| 09 | Testler, README ve PyPI yayını | ✅ Tamamlandı | 2026-12-02 | `gh-repopulse` 1.0.0 PyPI'da (TestPyPI → onaylı PyPI → GitHub Release); repo public, Pages yayında; 761 test, kapsam %100 |
 
 ## Alınan kararlar
 <!-- Şef: önemli teknik kararları buraya tarihleriyle yaz (ör. "2026-12-01 — Grafik kütüphanesi olarak X seçildi, çünkü ...") -->
@@ -51,6 +51,10 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-02 — Docker: `python:3.12-slim` çok aşamalı, uv 0.13.12 yalnız builder'da, `--no-editable` venv runtime'a kopyalanır; kullanıcı `repopulse` (uid 10001), önbellek `/data` volume'u; tek worker. Compose `REPOPULSE_CACHE_PATH` ve `REPOPULSE_API_TRUST_PROXY=false`'u `.env`'e karşı sabitler; `env_file required: false` Compose 2.24+ ister. Docker'da tüm istemciler aynı köprü IP'sinden gelir (IP limiti ortak kova; yerel tek kullanıcı için sorun değil).
 - 2026-12-02 — GHCR: PR'da yalnız build + smoke test (`/health`, uid, `/data` yazma); main → `:main` + `sha-…`, `v*` → semver + `latest`; yalnız linux/amd64. Paket repo ile birlikte Adım 09'da public yapılacak.
 - 2026-12-02 — Pages: `docs/` içinden yalnız index, example-report, schema, media `_site`'a kopyalanır; job repo private iken `if: !github.event.repository.private` ile atlanır. Adım 09 sırası: önce Settings → Pages → Source: GitHub Actions, sonra repo public, sonra workflow'u çalıştır.
+- 2026-12-02 — Adım 09: PyPI'da `repopulse` adı başkasına ait → dağıtım adı `gh-repopulse` (kullanıcı kararı); komut ve import `repopulse`. Hatchling için `[tool.hatch.build.targets.wheel] packages = ["src/repopulse"]`; sdist `only-include` ile yalnız src/tests/LICENSE/README/pyproject/uv.lock.
+- 2026-12-02 — Sürüm 1.0.0, Production/Stable (kullanıcı kararı). `release.yml`: `v*` tag → test (tag main'de mi + lint/mypy/pytest) → build (tag = `uv version`) → TestPyPI (`skip-existing`) → PyPI (`pypi` environment, required reviewer = kullanıcı onayı) → GitHub Release. Trusted publishing, token yok; release'te uv cache kapalı.
+- 2026-12-02 — README PyPI'da da gösterildiği için görseller `raw.githubusercontent.com`, dosya linkleri `github.com/.../blob/main` mutlak URL. Terminal GIF'i vhs ile (`docs/demo.tape`, fastapi/fastapi, önbellek gizli ısıtılır); `.env` token'ı kullanılır, ekrana yazılmaz.
+- 2026-12-02 — Yayın sırası: GIF+commit → Pages kaynağı Actions → repo public → reviewer → Pages workflow → tag. İlk Pages deploy'u "artifact bulunamadı" ile düştü (public'e geçişten hemen sonra), yeniden çalıştırınca geçti.
 
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->
@@ -63,3 +67,4 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-01 — Adım 06 tamamlandı: `ai/` (prompt, summarizer, modeller), `--no-ai`, terminal paneli ve HTML kartı, mock'lu testler (ai/ ve service %100), README. Kod incelemesi ONAY; bulgular (retry docstring, prompt injection cümlesi, kontrol karakterleri) düzeltildi. Sıradaki: Adım 07 — FastAPI servisi.
 2026-12-02 — Adım 07 tamamlandı: FastAPI servisi, job deposu, rate limit, OpenAPI açıklamaları, README API bölümü, API testleri (kapsam %100). Kod incelemesindeki kritik bulgu (rate limiter threadpool yarışı) ve global analiz tavanı düzeltildi. Sıradaki: Adım 08 — Docker ve canlı demo.
 2026-12-02 — Yerel main uzaktaki 05–07 commit'leriyle eşitlendi, eski Adım 05 stash'i silindi. Adım 08 tamamlandı: Dockerfile, docker-compose, GHCR ve Pages workflow'ları, README Docker bölümü + Pages linki. Kod incelemesi ONAY; smoke teste volume yazma kontrolü eklendi. Sıradaki: Adım 09 — Testler, README ve PyPI yayını (repo public, Pages, GHCR paketi public).
+2026-12-02 — Adım 09 tamamlandı: `gh-repopulse` 1.0.0 TestPyPI ve PyPI'da, GitHub Release v1.0.0, repo public, Pages (https://efenlbnt.github.io/repopulse/) yayında. README: PyPI kurulumu, vhs terminal GIF'i, metrik tablosu, Mermaid mimari diyagram; CHANGELOG. Kod incelemesi bulguları (yayın öncesi test kapısı, TestPyPI sonrası onay, sürüm testi) düzeltildi. PyPI'dan kurulum doğrulandı. Kalan: GHCR paketini public yapmak (kullanıcı). Yol haritası bitti; sonraki işler BACKLOG'da.
