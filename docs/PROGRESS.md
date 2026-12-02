@@ -59,6 +59,8 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 
 - 2026-12-03 — Adım 10 eklendi (kullanıcı isteği): CLI `analyze`/`compare` GitHub linklerini (`https://github.com/o/r`, `.git`, `/tree/...`, `git@github.com:o/r.git`) `owner/repo`'ya normalize edecek; API (`/repos/{owner}/{repo}`) ve GitHub Enterprise kapsam dışı. Yayın 1.1.0.
 
+- 2026-12-03 — Güvenlik incelemesi (repo public): git geçmişinde gerçek sır yok (`sk-ant-`/`ghp_` eşleşmeleri yalnız testlerdeki sahte değerler), `.env` hiç commit edilmedi, repoda Actions secret yok (PyPI trusted publishing), Actions varsayılan izni read, `pypi` environment onaylı. Secret scanning + push protection açıldı (kullanıcı kararı). Dependabot ve main/tag koruması bilinçli olarak kapalı bırakıldı. Commit'lerde kişisel e-posta görünüyor; geçmiş yeniden yazılmayacak, ileriye dönük GitHub e-posta gizliliği ve 2FA kontrolü kullanıcıda.
+
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->
 2026-11-30 — Adım 01 tamamlandı: uv iskeleti, Typer CLI (`--help`, `--version`, `analyze` iskeleti), ayarlar, ruff/mypy/pre-commit, GitHub Actions CI, testler, README + MIT LICENSE. Kod incelemesindeki bulgular (boş anahtarın AI'ı açması, `owner/..` kabulü vb.) düzeltildi. Sıradaki: Adım 02 — GitHub API istemcisi ve önbellek (paylaşılan `models.py` de burada).
