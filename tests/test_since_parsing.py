@@ -5,7 +5,8 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from typer.testing import CliRunner
 
-from repopulse.cli import app, parse_since
+from repopulse.cli import app
+from repopulse.validation import parse_since
 
 TODAY = date(2026, 11, 30)
 runner = CliRunner()

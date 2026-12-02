@@ -35,6 +35,12 @@ Issues = "https://github.com/efenlbnt/repopulse/issues"
 [project.scripts]
 repopulse = "repopulse.cli:app"
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.165.0",
+    "uvicorn>=0.55.0",
+]
+
 [dependency-groups]
 dev = [
     "mypy",
@@ -43,6 +49,7 @@ dev = [
     "pytest-asyncio",
     "pytest-cov",
     "pytest-socket",
+    "repopulse[api]",
     "respx",
     "ruff",
     "syrupy",

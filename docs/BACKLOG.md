@@ -27,3 +27,6 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Açık issue yaşı grafiğine pencereden önce açılıp hâlâ açık issue'ları da dahil etme (`state=open` ayrı sorgu; şu an yaşlar pencere uzunluğuyla sınırlı)
 - AI özeti gerçek API ile uçtan uca deneme; örnek rapor ve README ekran görüntüleri özetli yeniden üretilsin
 - Fallback'te özeti yazan modeli `usage.iterations` (`fallback_message`) ile kesinleştirme
+- API: bekleyen (`pending`) job kuyruğuna üst sınır; `render_html` sonucunu önbelleğe alma (şu an her report isteğinde yeniden üretiliyor)
+- README için Swagger `/docs` ekran görüntüsü (`docs/media/api-docs.png`): Swagger UI CDN gerektirdiği için Adım 08 canlı demodan alınacak
+- API: GitHub rate limit (503) hatasından sonra analizi `Retry-After` geçene kadar yeniden başlatmama (şu an hemen sonraki istek yeni analiz açıp kotayı harcıyor); kapanışta iptal edilen job'un durumunu güncelleme

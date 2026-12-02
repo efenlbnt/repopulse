@@ -1,4 +1,4 @@
-"""Application services shared by the CLI and (later) the FastAPI app.
+"""Application services shared by the CLI and the FastAPI app.
 
 This layer wires settings, the response cache and the GitHub client together so the
 front ends stay thin and contain no async orchestration of their own.

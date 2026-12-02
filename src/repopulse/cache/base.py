@@ -57,13 +57,13 @@ class CachedResponse(BaseModel):
 class ResponseCache(Protocol):
     """Storage backend for :class:`CachedResponse` entries, keyed by :attr:`~CachedResponse.url`."""
 
-    def get(self, url: str) -> CachedResponse | None: ...
+    def get(self, url: str) -> CachedResponse | None: ...  # pragma: no cover
 
-    def put(self, entry: CachedResponse) -> None: ...
+    def put(self, entry: CachedResponse) -> None: ...  # pragma: no cover
 
-    def clear(self) -> None: ...
+    def clear(self) -> None: ...  # pragma: no cover
 
-    def close(self) -> None: ...
+    def close(self) -> None: ...  # pragma: no cover
 
 
 class NullCache:
