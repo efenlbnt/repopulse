@@ -41,24 +41,24 @@ Kullanıcı tarayıcıdan kopyaladığı GitHub linkini doğrudan verebilsin:
 Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanlara verilebilir.
 
 ### Grup A (paralel)
-- [ ] **T1** · `python-architect` — `parse_repo` (`validation.py`) ve CLI callback'leri (`cli.py`); `--help` metninde argüman açıklaması "OWNER/REPO or GitHub URL".
-- [ ] **T2** · `python-test` — Yukarıdaki iki tablodan parametrize testler (`tests/test_repo_parsing.py`) + CLI testi: link ile `analyze` normalize edilmiş adla çalışır, varsayılan HTML dosya adı `owner-repo-report.html`; `compare` iki link kabul eder; hatalı link exit code 2 ve mesaj. Önce testler yazılır, T1 bitince geçmeli.
+- [x] **T1** · `python-architect` — `parse_repo` (`validation.py`) ve CLI callback'leri (`cli.py`); `--help` metninde argüman açıklaması "OWNER/REPO or GitHub URL".
+- [x] **T2** · `python-test` — Yukarıdaki iki tablodan parametrize testler (`tests/test_repo_parsing.py`) + CLI testi: link ile `analyze` normalize edilmiş adla çalışır, varsayılan HTML dosya adı `owner-repo-report.html`; `compare` iki link kabul eder; hatalı link exit code 2 ve mesaj. Önce testler yazılır, T1 bitince geçmeli.
 
 ### Grup B (paralel)
-- [ ] **T3** · `docs-writer` — README Usage'a link örneği (bir satır yeterli), CHANGELOG `## [1.1.0]` → Added.
-- [ ] **T4** · şef — Sürüm `1.1.0` (`pyproject.toml`, `uv lock`).
+- [x] **T3** · `docs-writer` — README Usage'a link örneği (bir satır yeterli), CHANGELOG `## [1.1.0]` → Added.
+- [x] **T4** · şef — Sürüm `1.1.0` (`pyproject.toml`, `uv lock`).
 
 ### Kapanış
-- [ ] **T5** · `code-reviewer` — Adımın diff'ini incele; kritik bulgular düzelttirilir.
-- [ ] **T6** · şef + kullanıcı — commit + push, CI yeşil, `v1.1.0` tag'i; kullanıcı Actions'ta `pypi` yayınını onaylar; `pipx upgrade gh-repopulse` ile link denenir.
+- [x] **T5** · `code-reviewer` — Adımın diff'ini incele; kritik bulgular düzelttirilir.
+- [x] **T6** · şef + kullanıcı — commit + push, CI yeşil, `v1.1.0` tag'i; kullanıcı Actions'ta `pypi` yayınını onaylar; `pipx upgrade gh-repopulse` ile link denenir.
 
 ## Kabul kriterleri
-- [ ] Yukarıdaki "kabul edilecek" tablosundaki her girdi doğru `owner/repo`'ya dönüşüyor (testli)
-- [ ] "Reddedilecek" tablosundaki her girdi exit code 2 ve anlaşılır mesaj veriyor (testli)
-- [ ] `owner/repo` ile mevcut davranış ve snapshot'lar değişmedi
-- [ ] Lint, mypy --strict, test yeşil; kapsam %100 korunuyor
-- [ ] `gh-repopulse` 1.1.0 PyPI'da; `repopulse analyze https://github.com/pallets/click` PyPI kurulumuyla çalışıyor
-- [ ] `docs/PROGRESS.md` güncellendi
+- [x] Yukarıdaki "kabul edilecek" tablosundaki her girdi doğru `owner/repo`'ya dönüşüyor (testli)
+- [x] "Reddedilecek" tablosundaki her girdi exit code 2 ve anlaşılır mesaj veriyor (testli)
+- [x] `owner/repo` ile mevcut davranış ve snapshot'lar değişmedi
+- [x] Lint, mypy --strict, test yeşil; kapsam %100 korunuyor
+- [x] `gh-repopulse` 1.1.0 PyPI'da; `repopulse analyze https://github.com/pallets/click` PyPI kurulumuyla çalışıyor
+- [x] `docs/PROGRESS.md` güncellendi
 
 ## Kullanıcıdan beklenen
 - Tag sonrası Actions'ta `pypi` deployment'ını onaylamak

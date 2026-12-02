@@ -322,6 +322,7 @@ CI runs lint, format check, type-check and tests on Python 3.12 and 3.13, and bu
 - [x] 07. FastAPI service
 - [x] 08. Docker and live demo
 - [x] 09. Tests, README and PyPI release
+- [x] 10. GitHub link support (1.1.0)
 
 ## License
 

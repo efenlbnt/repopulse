@@ -13,7 +13,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 07 | FastAPI servisi | ✅ Tamamlandı | 2026-12-02 | `/metrics`, `/report`, `/jobs`, `/health`; 202+job, IP ve global rate limit, API'de AI yok; 760 test, kapsam %100 |
 | 08 | Docker ve canlı demo | ✅ Tamamlandı | 2026-12-02 | Dockerfile (uv, slim, non-root), compose (yalnız 127.0.0.1), GHCR ve Pages workflow'ları; CI'da imaj build + smoke test yeşil, GHCR `:main` yayınlandı; `docker compose up` kullanıcının Mac'inde (OrbStack) doğrulandı |
 | 09 | Testler, README ve PyPI yayını | ✅ Tamamlandı | 2026-12-02 | `gh-repopulse` 1.0.0 PyPI'da (TestPyPI → onaylı PyPI → GitHub Release); repo public, Pages yayında; 761 test, kapsam %100 |
-| 10 | GitHub link desteği (v1.1.0) | ⏳ Bekliyor | | Plan: `docs/plan/10-github-link-destegi.md` |
+| 10 | GitHub link desteği (v1.1.0) | ✅ Tamamlandı | 2026-12-03 | `analyze`/`compare` GitHub linki kabul ediyor (`parse_repo`); 803 test, kapsam %100; 1.1.0 PyPI'da |
 
 ## Alınan kararlar
 <!-- Şef: önemli teknik kararları buraya tarihleriyle yaz (ör. "2026-12-01 — Grafik kütüphanesi olarak X seçildi, çünkü ...") -->
@@ -72,3 +72,4 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-02 — Yerel main uzaktaki 05–07 commit'leriyle eşitlendi, eski Adım 05 stash'i silindi. Adım 08 tamamlandı: Dockerfile, docker-compose, GHCR ve Pages workflow'ları, README Docker bölümü + Pages linki. Kod incelemesi ONAY; smoke teste volume yazma kontrolü eklendi. Sıradaki: Adım 09 — Testler, README ve PyPI yayını (repo public, Pages, GHCR paketi public).
 2026-12-02 — Adım 09 tamamlandı: `gh-repopulse` 1.0.0 TestPyPI ve PyPI'da, GitHub Release v1.0.0, repo public, Pages (https://efenlbnt.github.io/repopulse/) yayında. README: PyPI kurulumu, vhs terminal GIF'i, metrik tablosu, Mermaid mimari diyagram; CHANGELOG. Kod incelemesi bulguları (yayın öncesi test kapısı, TestPyPI sonrası onay, sürüm testi) düzeltildi. PyPI'dan kurulum doğrulandı. Kalan: GHCR paketini public yapmak (kullanıcı). Yol haritası bitti; sonraki işler BACKLOG'da.
 2026-12-02 — v1.0.1: GHCR imajı artık linux/amd64 + linux/arm64 (QEMU, yalnız push adımında; PR smoke testi amd64). Apple Silicon'da `docker run ghcr.io/efenlbnt/repopulse:latest` `--platform` olmadan çalışıyor; PyPI ve GitHub Release 1.0.1 yayında.
+2026-12-03 — Adım 10 tamamlandı: `parse_repo` (validation.py) ile CLI GitHub linklerini `owner/repo`'ya normalize ediyor; başka host, sahte host ve yalnız owner linkleri exit 2. Kod incelemesi ONAY; CHANGELOG ifadesi daraltıldı, sahte host testleri eklendi. 1.1.0 PyPI ve GitHub Release'te; PyPI kurulumuyla link analizi doğrulandı. Kalan fikirler BACKLOG'da.
