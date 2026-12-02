@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- `analyze` and `compare` accept GitHub links as well as `owner/repo`: `https://github.com/owner/repo`, with or without `www.`/scheme, a trailing `/` or `.git`, sub-pages such as `/tree/...` or `/pull/...`, and SSH remotes like `git@github.com:owner/repo.git`. Links to other hosts and to a bare user or organization page (`github.com/owner`) are rejected with a clear message.
+
 ## [1.0.1] - 2026-12-02
 
 ### Fixed
@@ -28,5 +33,6 @@ First public release, published on PyPI as `gh-repopulse` (the command is `repop
 - Docker image (non-root, healthcheck) and Docker Compose setup; images published to GHCR.
 - PyPI release workflow: `v*` tag → TestPyPI → PyPI (trusted publishing) → GitHub Release.
 
+[1.1.0]: https://github.com/efenlbnt/repopulse/releases/tag/v1.1.0
 [1.0.1]: https://github.com/efenlbnt/repopulse/releases/tag/v1.0.1
 [1.0.0]: https://github.com/efenlbnt/repopulse/releases/tag/v1.0.0

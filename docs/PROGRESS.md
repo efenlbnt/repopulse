@@ -13,6 +13,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 07 | FastAPI servisi | ✅ Tamamlandı | 2026-12-02 | `/metrics`, `/report`, `/jobs`, `/health`; 202+job, IP ve global rate limit, API'de AI yok; 760 test, kapsam %100 |
 | 08 | Docker ve canlı demo | ✅ Tamamlandı | 2026-12-02 | Dockerfile (uv, slim, non-root), compose (yalnız 127.0.0.1), GHCR ve Pages workflow'ları; CI'da imaj build + smoke test yeşil, GHCR `:main` yayınlandı; `docker compose up` kullanıcının Mac'inde (OrbStack) doğrulandı |
 | 09 | Testler, README ve PyPI yayını | ✅ Tamamlandı | 2026-12-02 | `gh-repopulse` 1.0.0 PyPI'da (TestPyPI → onaylı PyPI → GitHub Release); repo public, Pages yayında; 761 test, kapsam %100 |
+| 10 | GitHub link desteği (v1.1.0) | ⏳ Bekliyor | | Plan: `docs/plan/10-github-link-destegi.md` |
 
 ## Alınan kararlar
 <!-- Şef: önemli teknik kararları buraya tarihleriyle yaz (ör. "2026-12-01 — Grafik kütüphanesi olarak X seçildi, çünkü ...") -->
@@ -55,6 +56,8 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-02 — Sürüm 1.0.0, Production/Stable (kullanıcı kararı). `release.yml`: `v*` tag → test (tag main'de mi + lint/mypy/pytest) → build (tag = `uv version`) → TestPyPI (`skip-existing`) → PyPI (`pypi` environment, required reviewer = kullanıcı onayı) → GitHub Release. Trusted publishing, token yok; release'te uv cache kapalı.
 - 2026-12-02 — README PyPI'da da gösterildiği için görseller `raw.githubusercontent.com`, dosya linkleri `github.com/.../blob/main` mutlak URL. Terminal GIF'i vhs ile (`docs/demo.tape`, fastapi/fastapi, önbellek gizli ısıtılır); `.env` token'ı kullanılır, ekrana yazılmaz.
 - 2026-12-02 — Yayın sırası: GIF+commit → Pages kaynağı Actions → repo public → reviewer → Pages workflow → tag. İlk Pages deploy'u "artifact bulunamadı" ile düştü (public'e geçişten hemen sonra), yeniden çalıştırınca geçti.
+
+- 2026-12-03 — Adım 10 eklendi (kullanıcı isteği): CLI `analyze`/`compare` GitHub linklerini (`https://github.com/o/r`, `.git`, `/tree/...`, `git@github.com:o/r.git`) `owner/repo`'ya normalize edecek; API (`/repos/{owner}/{repo}`) ve GitHub Enterprise kapsam dışı. Yayın 1.1.0.
 
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->

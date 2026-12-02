@@ -73,6 +73,9 @@ uv run repopulse analyze fastapi/fastapi
 # Analyze the last 90 days (default window)
 repopulse analyze fastapi/fastapi
 
+# A GitHub link works too (also .git, /tree/..., /pull/... and git@github.com:owner/repo.git)
+repopulse analyze https://github.com/fastapi/fastapi
+
 # Custom window: days, weeks or a date (UTC midnight)
 repopulse analyze fastapi/fastapi --since 12w
 repopulse analyze fastapi/fastapi --since 2026-01-01

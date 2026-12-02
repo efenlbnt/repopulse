@@ -47,6 +47,7 @@ uv run uvicorn repopulse.api.app:app --reload   # API
 07. FastAPI servisi → `docs/plan/07-fastapi-servisi.md`
 08. Docker ve canlı demo → `docs/plan/08-docker-ve-deploy.md`
 09. Testler, README ve PyPI yayını → `docs/plan/09-yayin.md`
+10. GitHub link desteği (v1.1.0) → `docs/plan/10-github-link-destegi.md`
 
 İlerleme durumu: `docs/PROGRESS.md` · Kapsam dışı fikirler: `docs/BACKLOG.md`
 

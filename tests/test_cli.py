@@ -137,7 +137,7 @@ def test_analyze_accepts_valid_repo(repo: str, monkeypatch: pytest.MonkeyPatch) 
         "owner/repo/extra",
         "-owner/repo",
         "own er/repo",
-        "https://github.com/fastapi/fastapi",
+        "https://github.com/fastapi",
         "owner/.",
         "owner/..",
     ],
@@ -146,6 +146,30 @@ def test_analyze_rejects_invalid_repo(repo: str) -> None:
     result = runner.invoke(app, ["analyze", "--", repo])
 
     assert result.exit_code == 2
+
+
+def test_analyze_accepts_github_link(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, str]] = []
+
+    async def fake_analyze(owner: str, name: str, **_: Any) -> Any:
+        calls.append((owner, name))
+        raise GitHubError("stop here")
+
+    monkeypatch.setattr(cli, "analyze_repository", fake_analyze)
+
+    result = runner.invoke(app, ["analyze", "https://github.com/fastapi/fastapi/tree/master/docs"])
+
+    assert result.exit_code == 1
+    assert calls == [("fastapi", "fastapi")]
+
+
+def test_analyze_rejects_non_github_link(respx_mock: respx.MockRouter) -> None:
+    result = runner.invoke(app, ["analyze", "https://gitlab.com/a/b"])
+
+    assert result.exit_code == 2
+    assert "github.com" in _flat(result.stderr)
+    assert "Traceback" not in result.output
+    assert not respx_mock.calls  # rejected before any request
 
 
 def test_analyze_requires_repo_argument() -> None:
@@ -225,6 +249,29 @@ def test_analyze_json_is_a_valid_report(respx_mock: respx.MockRouter, cache_path
     assert report.meta.cache_enabled is True
     assert (report.meta.rate_limit_remaining, report.meta.rate_limit_limit) == (4870, 5000)
     assert report.meta.elapsed_seconds is not None
+
+
+def test_analyze_link_json_uses_normalized_name(
+    respx_mock: respx.MockRouter, cache_path: Path
+) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "https://github.com/acme/rocket", "--format", "json"])
+
+    assert result.exit_code == 0, result.output
+    assert AnalysisReport.model_validate_json(result.stdout).repo.full_name == "acme/rocket"
+
+
+def test_analyze_link_table_shows_normalized_name(
+    respx_mock: respx.MockRouter, cache_path: Path
+) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(app, ["analyze", "https://github.com/acme/rocket"])
+
+    assert result.exit_code == 0, result.output
+    assert "acme/rocket" in result.stdout
+    assert "https://github.com/acme/rocket" not in _flat(result.stdout)
 
 
 def test_analyze_json_stdout_is_pure_json_even_with_warnings(
@@ -366,6 +413,24 @@ def test_analyze_html_defaults_to_owner_repo_file_in_cwd(
     html = (tmp_path / "acme-rocket-report.html").read_text(encoding="utf-8")
     assert html.lower().startswith("<!doctype html")  # the doctype is case-insensitive
     assert "acme/rocket" in html
+
+
+def test_analyze_link_html_defaults_to_normalized_file_name(
+    respx_mock: respx.MockRouter,
+    cache_path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mock_github(respx_mock)
+    monkeypatch.chdir(tmp_path)
+
+    result = runner.invoke(
+        app, ["analyze", "https://github.com/acme/rocket.git", "--format", "html"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Report written to acme-rocket-report.html" in _flat(result.stderr)
+    assert [p.name for p in tmp_path.iterdir() if p.is_file()] == ["acme-rocket-report.html"]
 
 
 def test_analyze_html_output_file(
@@ -978,6 +1043,33 @@ def test_compare_json(respx_mock: respx.MockRouter, cache_path: Path) -> None:
         r.window.since.isoformat() == "2026-10-31T00:00:00+00:00" for r in comparison.reports
     )
     assert routes[""].call_count >= 1
+
+
+def test_compare_accepts_github_links(respx_mock: respx.MockRouter, cache_path: Path) -> None:
+    mock_github(respx_mock)
+
+    result = runner.invoke(
+        app,
+        [
+            "compare",
+            "https://github.com/acme/rocket",
+            "git@github.com:acme/rocket.git",
+            "--format",
+            "json",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    comparison = ComparisonReport.model_validate_json(result.stdout)
+    assert [r.repo.full_name for r in comparison.reports] == ["acme/rocket", "acme/rocket"]
+
+
+def test_compare_rejects_non_github_link(respx_mock: respx.MockRouter) -> None:
+    result = runner.invoke(app, ["compare", "acme/rocket", "https://gitlab.com/a/b"])
+
+    assert result.exit_code == 2
+    assert "github.com" in _flat(result.stderr)
+    assert not respx_mock.calls
 
 
 def test_compare_table_passes_both_reports_to_renderer(

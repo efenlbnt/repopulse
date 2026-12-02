@@ -24,7 +24,7 @@ from repopulse.report import AnalysisReport, ComparisonReport
 from repopulse.report.html import render_html
 from repopulse.report.terminal import FetchProgress, render_comparison, render_report
 from repopulse.service import analyze_repositories, analyze_repository
-from repopulse.validation import is_valid_repo, parse_since
+from repopulse.validation import parse_repo, parse_since
 
 app = typer.Typer(
     name="repopulse",
@@ -85,9 +85,10 @@ def _version_callback(value: bool) -> None:
 
 
 def _validate_repo(value: str) -> str:
-    if not is_valid_repo(value):
-        raise typer.BadParameter(f"expected format 'owner/repo', got {value!r}")
-    return value
+    try:
+        return parse_repo(value)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
 
 
 def _validate_repos(values: list[str]) -> list[str]:
@@ -258,7 +259,7 @@ def analyze(
         str,
         typer.Argument(
             metavar="OWNER/REPO",
-            help="Repository to analyze, e.g. 'fastapi/fastapi'.",
+            help="Repository to analyze, e.g. 'fastapi/fastapi' or a GitHub URL.",
             callback=_validate_repo,
         ),
     ],
@@ -379,7 +380,7 @@ def compare(
         list[str],
         typer.Argument(
             metavar="OWNER/REPO OWNER/REPO",
-            help="The two repositories to compare.",
+            help="The two repositories to compare (OWNER/REPO or a GitHub URL).",
             callback=_validate_repos,
             show_default=False,
         ),
