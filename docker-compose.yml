@@ -1,0 +1,20 @@
+services:
+  api:
+    build: .
+    image: repopulse:local
+    ports:
+      - "127.0.0.1:8000:8000" # reachable from this machine only
+    env_file:
+      - path: .env # optional: GITHUB_TOKEN etc. (see .env.example)
+        required: false
+    environment:
+      # Pinned here so a .env written for the CLI cannot point the cache outside the volume
+      # or trust X-Forwarded-For (there is no proxy in front of the container).
+      REPOPULSE_CACHE_PATH: /data/cache.sqlite3
+      REPOPULSE_API_TRUST_PROXY: "false"
+    volumes:
+      - cache:/data
+    restart: unless-stopped
+
+volumes:
+  cache:

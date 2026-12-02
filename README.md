@@ -3,6 +3,7 @@
 **Measure the pulse of any GitHub repository: activity metrics and a 0–100 health score in your terminal or as a single-file HTML report, with an optional AI summary written by Claude.**
 
 [![CI](https://github.com/efenlbnt/repopulse/actions/workflows/ci.yml/badge.svg)](https://github.com/efenlbnt/repopulse/actions/workflows/ci.yml)
+[![Docker](https://github.com/efenlbnt/repopulse/actions/workflows/docker.yml/badge.svg)](https://github.com/efenlbnt/repopulse/actions/workflows/docker.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -14,12 +15,14 @@ uv run repopulse analyze fastapi/fastapi
 
 ![RepoPulse analyze output for fastapi/fastapi: metric table and health score](docs/media/analyze-fastapi.svg)
 
+**[Live example report](https://efenlbnt.github.io/repopulse/example-report.html)**: the interactive HTML report for fastapi/fastapi, served from GitHub Pages.
+
 > **Status: CLI and HTTP API usable.**
 > `analyze`, `compare` and `cache` work end-to-end against the GitHub API;
 > `analyze --format html` writes an interactive HTML report;
 > with `ANTHROPIC_API_KEY` set, `analyze` adds an AI summary.
-> A FastAPI service serves the same analysis over HTTP.
-> The Docker image and PyPI release are planned (see [Roadmap](#roadmap)).
+> A FastAPI service serves the same analysis over HTTP, locally or in Docker.
+> The PyPI release is planned (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -35,10 +38,10 @@ uv run repopulse analyze fastapi/fastapi
 - **Stable JSON contract**: [`docs/schema/analysis-report.schema.json`](docs/schema/analysis-report.schema.json) (`schema_version: 1`).
 - **AI summary (optional)**: with `ANTHROPIC_API_KEY` set, `analyze` sends the computed metrics (not raw commits, PRs or issues) to Claude and gets back an overview, strengths, risks and recommendations. It appears as a panel in the terminal, a card in the HTML report and the `ai_summary` field in JSON. The response is validated against a schema (structured outputs) and the prompt is versioned ([`src/repopulse/ai/prompts.py`](src/repopulse/ai/prompts.py), `PROMPT_VERSION`). If the API call fails (error, rate limit, refusal), the analysis still completes and `AI summary skipped: <reason>` is written to stderr.
 - **HTTP API (FastAPI)**: the same analysis as JSON or as the HTML report, run as background jobs (`202` + job to poll), with per-IP rate limits and OpenAPI docs at `/docs`. See [HTTP API](#http-api).
+- **Docker image**: multi-stage build running as a non-root user, with a `/health` healthcheck; CI smoke-tests it and publishes it to GHCR. See [Docker](#docker).
 
 **Planned**
 
-- Docker image and live demo (step 08).
 - PyPI release (step 09).
 
 ## Quickstart
@@ -94,7 +97,7 @@ uv run repopulse cache clear
 
 ![RepoPulse HTML report for fastapi/fastapi: health card and charts](docs/media/html-report.png)
 
-Example report generated from fastapi/fastapi: [`docs/example-report.html`](docs/example-report.html). GitHub shows HTML files as source, so download it and open it in a browser.
+Example report generated from fastapi/fastapi: [open it in the browser](https://efenlbnt.github.io/repopulse/example-report.html) (source: [`docs/example-report.html`](docs/example-report.html)).
 
 The AI summary is only written when `ANTHROPIC_API_KEY` is set; without it the summary is skipped silently. `compare` never writes one.
 
@@ -156,6 +159,21 @@ Error bodies have the shape `{"detail": "..."}`. Interactive OpenAPI docs with e
 **Rate limits:** per client IP, at most `REPOPULSE_API_REQUESTS_PER_MINUTE` requests to `/repos/...` and `/jobs/...` (`/health` is not limited), and at most `REPOPULSE_API_ANALYSES_PER_HOUR` requests that start a new analysis; results that are already cached or running do not count. New analyses from all clients together are also capped at `REPOPULSE_API_GLOBAL_ANALYSES_PER_HOUR` (`503` with `Retry-After`), so the server's `GITHUB_TOKEN` quota cannot be used up from many IPs. Behind a reverse proxy, set `REPOPULSE_API_TRUST_PROXY=true` so the client IP is read from `X-Forwarded-For`. See [Configuration](#configuration) for all API settings.
 
 **The API never generates AI summaries:** `ai_summary` is always `null`, even if `ANTHROPIC_API_KEY` is set on the server. A public instance would otherwise send one billable Anthropic request per analysis for every anonymous visitor. The AI summary is a CLI feature, used with your own key.
+
+### Docker
+
+```bash
+cp .env.example .env              # optional: add GITHUB_TOKEN
+docker compose up --build         # http://127.0.0.1:8000/docs
+```
+
+The compose file builds the image, reads `.env` if it exists (Docker Compose 2.24+), keeps the SQLite cache in the `cache` volume and publishes the port on `127.0.0.1` only. The container runs a single Uvicorn worker. To run the published image from GHCR instead:
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 -e GITHUB_TOKEN ghcr.io/efenlbnt/repopulse:latest
+```
+
+Images are tagged `latest` and the version (e.g. `0.1.0`, `0.1`) for releases, and `main` / `sha-<commit>` for the main branch.
 
 ## How the health score works
 
@@ -226,8 +244,7 @@ CI runs lint, format check, type-check and tests on Python 3.12 and 3.13, and bu
 | [pytest](https://docs.pytest.org/) + pytest-socket + respx + syrupy | Tests run fully offline: HTTP is mocked, any real network call fails the test, and JSON / terminal output is pinned with snapshots. |
 | [Ruff](https://docs.astral.sh/ruff/) + [mypy --strict](https://mypy.readthedocs.io/) | One fast linter/formatter and full static typing. |
 | GitHub Actions | CI on pushes to `main` and on pull requests. |
-
-Planned additions: Docker.
+| [Docker](https://docs.docker.com/) | One image for the HTTP API, built from `uv.lock` so it matches the tested dependencies. |
 
 ## Roadmap
 
@@ -238,7 +255,7 @@ Planned additions: Docker.
 - [x] 05. Interactive HTML report
 - [x] 06. AI-powered summary
 - [x] 07. FastAPI service
-- [ ] 08. Docker and live demo
+- [x] 08. Docker and live demo
 - [ ] 09. Tests, README and PyPI release
 
 ## License

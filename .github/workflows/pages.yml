@@ -1,0 +1,52 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/index.html
+      - docs/example-report.html
+      - docs/schema/**
+      - docs/media/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy docs site to GitHub Pages
+    # Pages is enabled together with making the repository public; until then
+    # the job is skipped (not failed), so main stays green.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # Publish only the public site; docs/plan, PROGRESS.md and BACKLOG.md stay out.
+      # The example report is committed, not regenerated (it needs live GitHub data).
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp docs/index.html docs/example-report.html _site/
+          cp -r docs/schema docs/media _site/
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

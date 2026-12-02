@@ -1,0 +1,35 @@
+# Secrets never enter the build context.
+.env
+.env.*
+
+# VCS, CI and tooling
+.git
+.github
+.claude
+.pre-commit-config.yaml
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+.coverage.*
+coverage.xml
+htmlcov
+
+# Environments and build output
+.venv
+dist
+build
+*.egg-info
+__pycache__
+*.py[cod]
+
+# Not needed in the image (README.md and LICENSE stay: hatchling reads them)
+tests
+docs
+CLAUDE.md
+*.sqlite3
+*.sqlite3-journal
+.DS_Store
+Dockerfile
+docker-compose.yml
+.dockerignore

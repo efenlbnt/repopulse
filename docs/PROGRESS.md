@@ -11,7 +11,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 05 | Etkileşimli HTML rapor | ✅ Tamamlandı | 2026-12-01 | Tek dosyalık offline HTML (plotly-basic, ~1.2 MB), 4 grafik, tema düğmesi, mobil; 636 test, 8 snapshot; örnek rapor fastapi 84 B |
 | 06 | AI destekli özet | ✅ Tamamlandı | 2026-12-01 | Opsiyonel Claude özeti (terminal paneli, HTML kartı, JSON `ai_summary`), `--no-ai`; 713 test, `ai/` %100; gerçek API denemesi sonraya |
 | 07 | FastAPI servisi | ✅ Tamamlandı | 2026-12-02 | `/metrics`, `/report`, `/jobs`, `/health`; 202+job, IP ve global rate limit, API'de AI yok; 760 test, kapsam %100 |
-| 08 | Docker ve canlı demo | ⏳ Bekliyor | | |
+| 08 | Docker ve canlı demo | ✅ Tamamlandı | 2026-12-02 | Dockerfile (uv, slim, non-root), compose (yalnız 127.0.0.1), GHCR ve Pages workflow'ları; imaj build'i ilk push'ta CI'da doğrulanacak, compose yerelde denenmedi (Docker yok) |
 | 09 | Testler, README ve PyPI yayını | ⏳ Bekliyor | | |
 
 ## Alınan kararlar
@@ -47,6 +47,10 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-02 — API hiçbir zaman AI özeti üretmez (kullanıcı kararı: repo public, demo herkese açık, Anthropic maliyeti olmasın); `analyze` her zaman `no_ai=True`. AI özeti CLI'da ve örnek rapor/README üzerinden gösterilir.
 - 2026-12-02 — Rate limit (ek kütüphane yok): IP başına 60 istek/dk ve 10 yeni analiz/sa, sunucu geneli 30 yeni analiz/sa (aşılınca 503 — GitHub kotasını korur). Önce IP limiti, sonra global; reddedilen istek diğer limitten hak düşmez. `X-Forwarded-For` yalnız `REPOPULSE_API_TRUST_PROXY=true` ise (en sağdaki değer) — Adım 08'de platforma göre yeniden bakılacak.
 - 2026-12-02 — FastAPI/Uvicorn opsiyonel `api` extra'sı (`pip install "repopulse[api]"`); CLI açılışı fastapi yüklemez. `owner/repo` ve `--since` doğrulaması `validation.py`'ye taşındı (CLI ve API ortak). Başarısız job hatası bir kez döner, sonraki istek yeniden başlatır.
+- 2026-12-02 — Adım 08: API hosting'e konmadı (kullanıcı kararı: yalnız kendisi kullanacak); `docker compose up` ile yerelde çalışır, Render/Fly BACKLOG'da. İşverene gösterilecek canlı içerik GitHub Pages örnek raporu.
+- 2026-12-02 — Docker: `python:3.12-slim` çok aşamalı, uv 0.13.12 yalnız builder'da, `--no-editable` venv runtime'a kopyalanır; kullanıcı `repopulse` (uid 10001), önbellek `/data` volume'u; tek worker. Compose `REPOPULSE_CACHE_PATH` ve `REPOPULSE_API_TRUST_PROXY=false`'u `.env`'e karşı sabitler; `env_file required: false` Compose 2.24+ ister. Docker'da tüm istemciler aynı köprü IP'sinden gelir (IP limiti ortak kova; yerel tek kullanıcı için sorun değil).
+- 2026-12-02 — GHCR: PR'da yalnız build + smoke test (`/health`, uid, `/data` yazma); main → `:main` + `sha-…`, `v*` → semver + `latest`; yalnız linux/amd64. Paket repo ile birlikte Adım 09'da public yapılacak.
+- 2026-12-02 — Pages: `docs/` içinden yalnız index, example-report, schema, media `_site`'a kopyalanır; job repo private iken `if: !github.event.repository.private` ile atlanır. Adım 09 sırası: önce Settings → Pages → Source: GitHub Actions, sonra repo public, sonra workflow'u çalıştır.
 
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->
@@ -58,3 +62,4 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-01 — Adım 05 tamamlandı: tek dosyalık etkileşimli HTML rapor (`--format html`, `--open`, `-o -`), dağılım metriği, `report/rows.py` ortak satır kaynağı, tema düğmesi, erişilebilirlik; fastapi örnek raporu ve Pages açılış sayfası. Üç kod incelemesi turu ONAY; bulgular düzeltildi. Sıradaki: Adım 06 — AI destekli özet.
 2026-12-01 — Adım 06 tamamlandı: `ai/` (prompt, summarizer, modeller), `--no-ai`, terminal paneli ve HTML kartı, mock'lu testler (ai/ ve service %100), README. Kod incelemesi ONAY; bulgular (retry docstring, prompt injection cümlesi, kontrol karakterleri) düzeltildi. Sıradaki: Adım 07 — FastAPI servisi.
 2026-12-02 — Adım 07 tamamlandı: FastAPI servisi, job deposu, rate limit, OpenAPI açıklamaları, README API bölümü, API testleri (kapsam %100). Kod incelemesindeki kritik bulgu (rate limiter threadpool yarışı) ve global analiz tavanı düzeltildi. Sıradaki: Adım 08 — Docker ve canlı demo.
+2026-12-02 — Yerel main uzaktaki 05–07 commit'leriyle eşitlendi, eski Adım 05 stash'i silindi. Adım 08 tamamlandı: Dockerfile, docker-compose, GHCR ve Pages workflow'ları, README Docker bölümü + Pages linki. Kod incelemesi ONAY; smoke teste volume yazma kontrolü eklendi. Sıradaki: Adım 09 — Testler, README ve PyPI yayını (repo public, Pages, GHCR paketi public).
