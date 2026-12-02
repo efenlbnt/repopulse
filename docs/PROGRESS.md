@@ -11,7 +11,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 05 | Etkileşimli HTML rapor | ✅ Tamamlandı | 2026-12-01 | Tek dosyalık offline HTML (plotly-basic, ~1.2 MB), 4 grafik, tema düğmesi, mobil; 636 test, 8 snapshot; örnek rapor fastapi 84 B |
 | 06 | AI destekli özet | ✅ Tamamlandı | 2026-12-01 | Opsiyonel Claude özeti (terminal paneli, HTML kartı, JSON `ai_summary`), `--no-ai`; 713 test, `ai/` %100; gerçek API denemesi sonraya |
 | 07 | FastAPI servisi | ✅ Tamamlandı | 2026-12-02 | `/metrics`, `/report`, `/jobs`, `/health`; 202+job, IP ve global rate limit, API'de AI yok; 760 test, kapsam %100 |
-| 08 | Docker ve canlı demo | ✅ Tamamlandı | 2026-12-02 | Dockerfile (uv, slim, non-root), compose (yalnız 127.0.0.1), GHCR ve Pages workflow'ları; imaj build'i ilk push'ta CI'da doğrulanacak, compose yerelde denenmedi (Docker yok) |
+| 08 | Docker ve canlı demo | ✅ Tamamlandı | 2026-12-02 | Dockerfile (uv, slim, non-root), compose (yalnız 127.0.0.1), GHCR ve Pages workflow'ları; CI'da imaj build + smoke test yeşil, GHCR `:main` yayınlandı; `docker compose up` kullanıcının Mac'inde (OrbStack) doğrulandı |
 | 09 | Testler, README ve PyPI yayını | ⏳ Bekliyor | | |
 
 ## Alınan kararlar

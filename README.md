@@ -154,7 +154,7 @@ Finished results are kept in memory for one hour (`REPOPULSE_API_RESULT_TTL_SECO
 
 Error bodies have the shape `{"detail": "..."}`. Interactive OpenAPI docs with example requests and responses are served at `/docs` (Swagger UI) and the raw spec at `/openapi.json`.
 
-<!-- Screenshot placeholder: docs/media/api-docs.png (Swagger UI at /docs) -->
+![RepoPulse Swagger UI at /docs: endpoints and API flow](docs/media/api-docs.png)
 
 **Rate limits:** per client IP, at most `REPOPULSE_API_REQUESTS_PER_MINUTE` requests to `/repos/...` and `/jobs/...` (`/health` is not limited), and at most `REPOPULSE_API_ANALYSES_PER_HOUR` requests that start a new analysis; results that are already cached or running do not count. New analyses from all clients together are also capped at `REPOPULSE_API_GLOBAL_ANALYSES_PER_HOUR` (`503` with `Retry-After`), so the server's `GITHUB_TOKEN` quota cannot be used up from many IPs. Behind a reverse proxy, set `REPOPULSE_API_TRUST_PROXY=true` so the client IP is read from `X-Forwarded-For`. See [Configuration](#configuration) for all API settings.
 
