@@ -227,6 +227,12 @@ async def test_analyze_repository_builds_report(
     assert {c.key: c.weight for c in report.health.components}["activity"] == 50
 
 
+def test_version_is_read_from_the_installed_distribution() -> None:
+    from importlib.metadata import version
+
+    assert __version__ == version("gh-repopulse") != "0.0.0"
+
+
 async def test_analyze_repository_without_clock_uses_current_utc_time(
     respx_mock: respx.MockRouter, anonymous_settings: Settings
 ) -> None:

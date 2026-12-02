@@ -53,7 +53,7 @@ class HealthResponse(BaseModel):
     """Liveness check result."""
 
     status: Literal["ok"] = Field(default="ok", description="Always `ok`.", examples=["ok"])
-    version: str = Field(description="Installed RepoPulse version.", examples=["0.1.0"])
+    version: str = Field(description="Installed RepoPulse version.", examples=["1.0.0"])
 
 
 class ErrorResponse(BaseModel):

@@ -1,6 +1,6 @@
 [project]
-name = "repopulse"
-version = "0.1.0"
+name = "gh-repopulse"
+version = "1.0.0"
 description = "Measure the pulse of any GitHub repository: activity metrics, health reports and AI summaries."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -9,7 +9,7 @@ license-files = ["LICENSE", "src/repopulse/report/vendor/plotly-LICENSE.txt"]
 authors = [{ name = "efenlbnt" }]
 keywords = ["github", "metrics", "cli", "repository-health"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -49,7 +49,7 @@ dev = [
     "pytest-asyncio",
     "pytest-cov",
     "pytest-socket",
-    "repopulse[api]",
+    "gh-repopulse[api]",
     "respx",
     "ruff",
     "syrupy",
@@ -59,8 +59,11 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/repopulse"]
+
 [tool.hatch.build.targets.sdist]
-exclude = ["docs/example-report.html"]
+only-include = ["src", "tests", "LICENSE", "README.md", "pyproject.toml", "uv.lock"]
 
 [tool.ruff]
 line-length = 100

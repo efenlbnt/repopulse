@@ -3,7 +3,7 @@
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("repopulse")
+    __version__ = version("gh-repopulse")
 except PackageNotFoundError:  # pragma: no cover - package not installed
     __version__ = "0.0.0"
 

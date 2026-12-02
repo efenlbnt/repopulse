@@ -3,7 +3,7 @@
 **Proje:** RepoPulse · **Bağımlılık:** Adım 08 · **Tahmini süre:** 1 gün
 
 ## Hedef
-`pip install repopulse` ile kurulabilen, portfolyoya hazır paket.
+`pip install gh-repopulse` ile kurulabilen, portfolyoya hazır paket.
 
 ## Görevler
 Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanlara verilebilir.
@@ -13,7 +13,7 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - [ ] **T2** · `python-architect` — PyPI trusted publishing iş akışı (tag → yayın), sürümleme, `py.typed`.
 
 ### Grup B (tek görev)
-- [ ] **T3** · `docs-writer` — Final README: terminal GIF'i (asciinema/vhs), HTML rapor ekran görüntüsü, metrik tanımları tablosu, kurulum (`pipx install repopulse`), CLI ve API örnekleri, mimari diyagram. CHANGELOG `v1.0.0`.
+- [ ] **T3** · `docs-writer` — Final README: terminal GIF'i (asciinema/vhs), HTML rapor ekran görüntüsü, metrik tanımları tablosu, kurulum (`pipx install gh-repopulse`), CLI ve API örnekleri, mimari diyagram. CHANGELOG `v1.0.0`.
 - [ ] GitHub Pages'i aç (Settings → Pages → main /docs; açılış sayfası `docs/index.html`) ve README'ye canlı örnek rapor linkini ekle (`https://efenlbnt.github.io/repopulse/example-report.html`).
 
 ### Kapanış
