@@ -10,7 +10,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 04 | CLI deneyimi | ✅ Tamamlandı | 2026-12-01 | analyze/compare/cache, table+json, SVG ekran görüntüleri; 521 test, 7 snapshot |
 | 05 | Etkileşimli HTML rapor | ✅ Tamamlandı | 2026-12-01 | Tek dosyalık offline HTML (plotly-basic, ~1.2 MB), 4 grafik, tema düğmesi, mobil; 636 test, 8 snapshot; örnek rapor fastapi 84 B |
 | 06 | AI destekli özet | ✅ Tamamlandı | 2026-12-01 | Opsiyonel Claude özeti (terminal paneli, HTML kartı, JSON `ai_summary`), `--no-ai`; 713 test, `ai/` %100; gerçek API denemesi sonraya |
-| 07 | FastAPI servisi | ⏳ Bekliyor | | |
+| 07 | FastAPI servisi | ✅ Tamamlandı | 2026-12-02 | `/metrics`, `/report`, `/jobs`, `/health`; 202+job, IP ve global rate limit, API'de AI yok; 760 test, kapsam %100 |
 | 08 | Docker ve canlı demo | ⏳ Bekliyor | | |
 | 09 | Testler, README ve PyPI yayını | ⏳ Bekliyor | | |
 
@@ -43,6 +43,10 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-01 — AI hataları analizi durdurmaz: tek tip `AISummaryError`, mesajlar yalnız hata tipinden (sunucu metni / anahtar yok), stderr'e "AI summary skipped: …". SDK `max_retries=1`, timeout 120 sn. Model metnindeki kontrol karakterleri temizlenir; prompt repo açıklamasını veri sayar.
 - 2026-12-01 — Prompt `ai/prompts.py`'de, `PROMPT_VERSION` + system ve user prompt snapshot testleri; prompt değişirse versiyon artırılır. Modele ham veri değil metrikler gider (login, commit, distributions yok). `anthropic` SDK lazy import (CLI açılışı ~1 sn hızlı kalsın).
 - 2026-12-01 — Gerçek API ile uçtan uca deneme kullanıcı isteğiyle ertelendi; testler sahte istemci + gerçek SDK tipleriyle. Anahtar tanımlanınca kod değişmeden çalışır.
+- 2026-12-02 — Adım 07: FastAPI servisi (`repopulse.api.app:app`, `create_app` fabrikası). Uzun analizler için 202 + `Location: /jobs/{id}` (kullanıcı kararı); sonuç hazırsa 200. Bellek içi job deposu ve sonuç önbelleği (TTL 1 sa, aynı anahtar tek job, en fazla 2 eşzamanlı analiz) — tek worker zorunlu.
+- 2026-12-02 — API hiçbir zaman AI özeti üretmez (kullanıcı kararı: repo public, demo herkese açık, Anthropic maliyeti olmasın); `analyze` her zaman `no_ai=True`. AI özeti CLI'da ve örnek rapor/README üzerinden gösterilir.
+- 2026-12-02 — Rate limit (ek kütüphane yok): IP başına 60 istek/dk ve 10 yeni analiz/sa, sunucu geneli 30 yeni analiz/sa (aşılınca 503 — GitHub kotasını korur). Önce IP limiti, sonra global; reddedilen istek diğer limitten hak düşmez. `X-Forwarded-For` yalnız `REPOPULSE_API_TRUST_PROXY=true` ise (en sağdaki değer) — Adım 08'de platforma göre yeniden bakılacak.
+- 2026-12-02 — FastAPI/Uvicorn opsiyonel `api` extra'sı (`pip install "repopulse[api]"`); CLI açılışı fastapi yüklemez. `owner/repo` ve `--since` doğrulaması `validation.py`'ye taşındı (CLI ve API ortak). Başarısız job hatası bir kez döner, sonraki istek yeniden başlatır.
 
 ## Son oturum
 <!-- Şef: her oturum sonunda 2-3 satırlık özet ve sıradaki adımı yaz -->
@@ -53,3 +57,4 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-01 — Adım 04 tamamlandı: Rich rapor (başlık, skor göstergesi, bileşen ve metrik tabloları, sparkline, transient ilerleme), compare, cache komutları, JSON + snapshot testleri, README güncellendi. Kod incelemesindeki iki önemli bulgu (büyük --since taşması, geçersiz ayarda traceback) düzeltildi. Sıradaki: Adım 05 — Etkileşimli HTML rapor.
 2026-12-01 — Adım 05 tamamlandı: tek dosyalık etkileşimli HTML rapor (`--format html`, `--open`, `-o -`), dağılım metriği, `report/rows.py` ortak satır kaynağı, tema düğmesi, erişilebilirlik; fastapi örnek raporu ve Pages açılış sayfası. Üç kod incelemesi turu ONAY; bulgular düzeltildi. Sıradaki: Adım 06 — AI destekli özet.
 2026-12-01 — Adım 06 tamamlandı: `ai/` (prompt, summarizer, modeller), `--no-ai`, terminal paneli ve HTML kartı, mock'lu testler (ai/ ve service %100), README. Kod incelemesi ONAY; bulgular (retry docstring, prompt injection cümlesi, kontrol karakterleri) düzeltildi. Sıradaki: Adım 07 — FastAPI servisi.
+2026-12-02 — Adım 07 tamamlandı: FastAPI servisi, job deposu, rate limit, OpenAPI açıklamaları, README API bölümü, API testleri (kapsam %100). Kod incelemesindeki kritik bulgu (rate limiter threadpool yarışı) ve global analiz tavanı düzeltildi. Sıradaki: Adım 08 — Docker ve canlı demo.

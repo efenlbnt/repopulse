@@ -1,7 +1,8 @@
 """Shared pytest fixtures for RepoPulse."""
 
+import asyncio
 import os
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -34,3 +35,18 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[No
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def drain_tasks() -> Callable[[], Awaitable[None]]:
+    """Return a coroutine function that waits until every other task on the loop is done.
+
+    Used to await the API's background jobs without sleeping or polling; the timeout only
+    turns a bug (a job that never finishes) into a failure instead of a hang.
+    """
+
+    async def drain() -> None:
+        others = asyncio.all_tasks() - {asyncio.current_task()}
+        await asyncio.wait_for(asyncio.gather(*others), timeout=10)
+
+    return drain

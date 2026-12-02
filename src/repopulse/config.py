@@ -43,6 +43,18 @@ class Settings(BaseSettings):
     github_api_url: str = "https://api.github.com"
     health_weights: HealthWeights = HealthWeights()
     """Override single weights with e.g. ``REPOPULSE_HEALTH_WEIGHTS__ACTIVITY=30``."""
+    api_result_ttl_seconds: int = Field(default=3600, ge=1)
+    """How long the HTTP API keeps finished analyses (and failed jobs) in memory."""
+    api_max_concurrent_analyses: int = Field(default=2, ge=1)
+    """Analyses the HTTP API runs at once; further jobs wait as ``pending``."""
+    api_requests_per_minute: int = Field(default=60, ge=1)
+    """Per-client limit for ``/repos/...`` and ``/jobs/...`` requests."""
+    api_analyses_per_hour: int = Field(default=10, ge=1)
+    """Per-client limit for requests that start a new analysis (cached results are free)."""
+    api_global_analyses_per_hour: int = Field(default=30, ge=1)
+    """Server-wide limit for new analyses, protecting the server's GitHub token quota."""
+    api_trust_proxy: bool = False
+    """Take the client IP from ``X-Forwarded-For``; enable only behind a trusted proxy."""
 
     @field_validator("cache_path")
     @classmethod
