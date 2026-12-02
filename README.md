@@ -20,7 +20,7 @@ repopulse analyze fastapi/fastapi
 
 **[Live example report](https://efenlbnt.github.io/repopulse/example-report.html)**: the interactive HTML report for fastapi/fastapi, served from GitHub Pages.
 
-> **Status: 1.0.0, published on PyPI as `gh-repopulse`.**
+> **Status: 1.1.0, published on PyPI as `gh-repopulse`.**
 > `analyze`, `compare` and `cache` work end-to-end against the GitHub API;
 > `analyze --format html` writes an interactive HTML report;
 > with `ANTHROPIC_API_KEY` set, `analyze` adds an AI summary.
@@ -29,6 +29,7 @@ repopulse analyze fastapi/fastapi
 ## Features
 
 - **Repository analysis CLI**: `repopulse analyze owner/repo` prints Rich tables, or JSON with `--format json`.
+- **GitHub links work too**: paste a URL straight from the browser (`https://github.com/owner/repo`, also with `/tree/...`, `/pull/...`, `.git` or `git@github.com:owner/repo.git`) instead of `owner/repo`.
 - **Side-by-side comparison**: `repopulse compare owner/a owner/b`.
 - **Interactive HTML report**: `--format html` writes one self-contained file (~1.2 MB) with Plotly charts: weekly commits, contributor share with the bus-factor authors highlighted, PR merge time with median/p90 markers and open issue age. It works offline, has a light/dark theme toggle and adapts to mobile screens.
 - **9 metrics**: commit activity, active contributors, new contributors, bus factor, PR merge time, PR review wait, issue first response time, issue close rate, release cadence (see [Metrics](#metrics)).
@@ -38,7 +39,7 @@ repopulse analyze fastapi/fastapi
 - **Stable JSON contract**: [`docs/schema/analysis-report.schema.json`](https://github.com/efenlbnt/repopulse/blob/main/docs/schema/analysis-report.schema.json) (`schema_version: 1`).
 - **AI summary (optional)**: with `ANTHROPIC_API_KEY` set, `analyze` sends the computed metrics (not raw commits, PRs or issues) to Claude and gets back an overview, strengths, risks and recommendations. It appears as a panel in the terminal, a card in the HTML report and the `ai_summary` field in JSON. The response is validated against a schema (structured outputs) and the prompt is versioned ([`src/repopulse/ai/prompts.py`](https://github.com/efenlbnt/repopulse/blob/main/src/repopulse/ai/prompts.py), `PROMPT_VERSION`). If the API call fails (error, rate limit, refusal), the analysis still completes and `AI summary skipped: <reason>` is written to stderr.
 - **HTTP API (FastAPI)**: the same analysis as JSON or as the HTML report, run as background jobs (`202` + job to poll), with per-IP rate limits and OpenAPI docs at `/docs`. See [HTTP API](#http-api).
-- **Docker image**: multi-stage build running as a non-root user, with a `/health` healthcheck; CI smoke-tests it and publishes it to GHCR. See [Docker](#docker).
+- **Docker image**: multi-stage build running as a non-root user, with a `/health` healthcheck; CI smoke-tests it and publishes it to GHCR for `linux/amd64` and `linux/arm64` (Apple Silicon). See [Docker](#docker).
 
 ## Installation
 
@@ -53,9 +54,11 @@ pip install "gh-repopulse[api]"
 ```
 
 ```bash
-export GITHUB_TOKEN=...               # optional, recommended (or put it in ./.env)
+export GITHUB_TOKEN=...               # optional, recommended
 repopulse analyze fastapi/fastapi
 ```
+
+A `./.env` file is read only when you run `repopulse` from that folder. To use the token everywhere, add the `export GITHUB_TOKEN=...` line to your shell profile (e.g. `~/.zshrc`) and open a new terminal. Without a token, GitHub allows 60 requests per hour and the review/response-time metrics are skipped.
 
 From a clone, with [uv](https://docs.astral.sh/uv/) (prefix the `repopulse` commands in this README with `uv run`):
 
@@ -99,6 +102,7 @@ repopulse analyze fastapi/fastapi --no-ai
 
 # Compare two repositories
 repopulse compare fastapi/fastapi pallets/flask --since 30d
+repopulse compare https://github.com/fastapi/fastapi https://github.com/pallets/flask
 
 # Cache management
 repopulse cache path
