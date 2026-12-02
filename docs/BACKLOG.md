@@ -30,4 +30,3 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - API: bekleyen (`pending`) job kuyruğuna üst sınır; `render_html` sonucunu önbelleğe alma (şu an her report isteğinde yeniden üretiliyor)
 - API: GitHub rate limit (503) hatasından sonra analizi `Retry-After` geçene kadar yeniden başlatmama (şu an hemen sonraki istek yeni analiz açıp kotayı harcıyor); kapanışta iptal edilen job'un durumunu güncelleme
 - API'yi Render/Fly.io gibi bir platformda herkese açık canlı demo olarak yayınlama (Adım 08'de yalnız yerel `docker compose` seçildi)
-- GHCR imajını çok mimarili yayınlama (linux/arm64, QEMU); şu an yalnız amd64

@@ -1,6 +1,6 @@
 [project]
 name = "gh-repopulse"
-version = "1.0.0"
+version = "1.0.1"
 description = "Measure the pulse of any GitHub repository: activity metrics, health reports and AI summaries."
 readme = "README.md"
 requires-python = ">=3.12"
